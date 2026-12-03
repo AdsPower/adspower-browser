@@ -228,3 +228,100 @@ docker-compose -f ./docker-compose.yml up -d
 
 docker-compose exec adspower-cli /bin/bash
 ```
+
+
+## WorkBuddy client authorization
+
+Set `IS_WORKBUDDY=1` for every CLI invocation in this mode (the Connector injects it):
+
+```bash
+export IS_WORKBUDDY=1
+ads login
+ads logstatus
+ads get-browser-list '{"page":1,"limit":10}'
+ads logout
+```
+
+With the variable present, login/logout/logstatus replace start/stop/restart/status.
+Unset it for normal runtime commands. Presence is the switch, including an empty value or `0`.
+`login --loginhost https://app-wx.loginkits.com` selects an alternate authorization site;
+the default is https://app.adspower.com. Login no longer accepts --base-url or starts a runtime.
+The website opens `adsPowerGlobal://auth` with source=workbuddy and the one-time callback challenge.
+The logged-in desktop client returns apiKey, apiPort (Local API), rpaPort (RPA Plus), and userId.
+Both actual services must be ready. The callback worker survives foreground process termination,
+waits five minutes, uses a random callback port and serializes login workers on port 59753.
+
+API Keys are stored in macOS login Keychain, Windows Credential Manager, or Linux Secret Service, scoped to the
+current OS user under `com.adspower.cli.client.v1`. The account identifier is SHA-256(userId).
+`~/.adspowerCli/<md5(userId)>` contains only version-2 connection metadata (userId, ports,
+credentialAccount), never the API Key. `client-user.json` selects the current user.
+
+The native helper uses Koffi prebuilt binaries (macOS arm64/x64; Windows arm64/x64/ia32).
+No compiler, PowerShell, shell command or key in process arguments is required. Keep the
+`koffi` and `dbus-next` runtime dependencies and `cli/credentialWorker.js` when packaging. The workspace
+explicitly disables its install script because supported targets already ship prebuilds.
+Native-library load failure is an error, not an invitation to use plaintext storage.
+
+All credential operations are noninteractive and limited to five seconds per helper call.
+macOS explicitly disables Keychain UI and restores the previous policy after each operation.
+Windows uses generic CredReadW/CredWriteW/CredDeleteW credentials, without CredUI calls.
+Linux talks directly to an already-running `org.freedesktop.secrets` provider (for example,
+GNOME Keyring) on the user's D-Bus session bus. It never calls Unlock, Prompt or CreateCollection,
+and never auto-starts the provider. A returned prompt is dismissed and reported as an error.
+Secrets use the protocol's encrypted DH/HKDF/AES session; unsupported encryption fails without
+retrying a plain session. No API Key is placed in process arguments or plaintext files.
+Run WorkBuddy and the CLI under the same OS account, with access to that account's credential
+store. A locked Keychain, changed host trust, missing credential or unavailable store produces
+an explicit error. This cannot guarantee successful access under every OS security policy;
+it guarantees no interactive fallback. Windows generic credentials are limited to 2560 bytes.
+
+### Linux prerequisites
+
+- Start the CLI and WorkBuddy as the same logged-in OS user, with that user's existing
+  `DBUS_SESSION_BUS_ADDRESS` (typically `unix:path=/run/user/<uid>/bus`). This implementation
+  supports filesystem Unix sockets only; abstract sockets and remote/TCP buses are rejected.
+- A Secret Service provider must already be running with an unlocked, persistent default
+  collection. Create/unlock that collection through the desktop's credential manager before
+  running noninteractive CLI commands. Do not use an unencrypted or temporary session keyring.
+- The Node D-Bus transport requires no `secret-tool`, Python, or native compiler. Its optional
+  `usocket` build is disabled in this workspace; filesystem sockets use Node's built-in transport.
+- SSH, services and containers do not automatically inherit a desktop credential store.
+  Without an explicitly configured user bus and unlocked provider, login/status/API commands
+  fail. Do not run the CLI under `sudo` or substitute a different user's bus.
+
+Linux errors include `LINUX_SESSION_BUS_UNAVAILABLE` (missing/unsupported bus),
+`LINUX_SECRET_SERVICE_UNAVAILABLE` (service/transport/encrypted session failure), `LINUX_LOCKED`,
+`LINUX_PERSISTENT_COLLECTION_REQUIRED`, `LINUX_NOT_FOUND`, `LINUX_AMBIGUOUS_CREDENTIAL`, and
+`LINUX_INTERACTION_REQUIRED`. Timeout uses `HELPER_FAILED_OR_TIMED_OUT`. None falls back to
+plaintext storage. Resolve the OS credential-store condition and retry; a missing saved key
+requires `ads login` again. System-user credential storage does not isolate a key from every
+malicious process already running under that user.
+
+`logstatus` reads the system credential and metadata, exits nonzero with an error if credential
+access fails, and does not probe client liveness or validate the key remotely. Business commands
+also fail before calling APIs if the credential cannot be read. `logout` first deletes the current
+user's system credential, then the metadata/index. Failed deletion retains metadata for retry;
+it does not stop the desktop client or revoke the server API Key.
+
+Legacy files containing apiKey are rejected, not used as fallback or silently migrated. Run
+`ads login` again to replace that user's legacy file only after a successful vault write/read-back,
+or `ads logout` to remove it. Files of other previously authorized users are not automatically
+removed; reauthorize or remove those accounts individually. Ordinary start/stop runtime mode
+is outside this client-session storage change.
+
+Verification: `node tests/login-process-smoke.cjs` (from this package after build) uses a unique
+fake account and cleans up its OS credential. Run it under the same Node executable/account
+used by WorkBuddy on each supported OS. Tests cannot override OS policies or unlock a store.
+
+Native API references: [Apple Keychain UI control](https://developer.apple.com/documentation/security/seckeychainsetuserinteractionallowed(_:)),
+[Windows CredReadW](https://learn.microsoft.com/en-us/windows/win32/api/wincred/nf-wincred-credreadw),
+[Linux Secret Service](https://specifications.freedesktop.org/secret-service/latest/).
+
+Deploy the matching frontend to both the authorization site and the desktop renderer site.
+The native client must forward the complete protocol URL through renderer-scheme.
+The connector's unAuth maps to ads logout. Build/package locally before testing; local changes do not update npm.
+
+WorkBuddy authorization opens `/auth-cli.html` on `--loginhost` (the origin). Deploy the matching
+`mix_fe_plus/public/auth-cli.html` alongside `favicon.svg` before distributing this CLI build.
+The standalone page attempts the client protocol once, offers a user-click retry and links to
+the official download page. It does not load the login SPA or write login attribution storage.

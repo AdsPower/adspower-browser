@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { isClientMode, readClientSession, removeClientSession } from "./clientSession";
+import { login, cancelLogin } from "./auth";
 import { Command, Option } from "commander";
 import { store } from "./store";
 import { getChildStatus, restartChild, startChild, stopChild } from "./core/start";
@@ -11,45 +13,64 @@ import { handleAction } from "./handleAction";
 const program = new Command();
 program.description("CLI and runtime for adspower-browser").version(VERSION);
 
-// 设置API Key
-program.command("start")
-    .description("Start the adspower runtime")
-    .option("-k, --api-key <apiKey>", "Set the API key for the adspower runtime")
-    .addOption(new Option("--base-url <baseUrl>", "Set the base URL for the adspower runtime").hideHelp())
-    .addOption(new Option("--node-env <nodeEnv>", "Set the node environment for the adspower runtime").hideHelp())
-    .action(async (options) => {
-        const resolvedApiKey = resolveStartApiKey(options.apiKey, process.env);
-        if (!resolvedApiKey.ok) {
-            logError(resolvedApiKey.error);
-            process.exit(1);
-        }
-        store.setStoreValue('apiKey', resolvedApiKey.apiKey);
-        if (options.baseUrl) {
-            store.setStoreValue('baseUrl', options.baseUrl);
-        }
-        if (options.nodeEnv) {
-            store.setStoreValue('nodeEnv', options.nodeEnv);
-        }
-        await startChild();
-    });
+if (isClientMode()) {
+    program.command("login")
+        .description("Authorize AdsPower CLI from WorkBuddy in your browser")
+        .option('--loginhost <loginhost>', 'Set the authorization site origin (or /login URL)')
+        .action(login);
 
-program.command("stop")
-    .description("Stop the adspower runtime")
-    .action(async () => {
-        await stopChild();
-    });
+    program.command("logstatus")
+        .description("Check the saved client connection")
+        .action(async () => {
+            const authenticated = !!readClientSession();
+            console.log(JSON.stringify({ authenticated, state: authenticated ? 'ready' : 'logged_out' }));
+            process.exitCode = authenticated ? 0 : 1;
+        });
 
-program.command("restart")
-    .description("Restart the adspower runtime")
-    .action(async () => {
-        await restartChild();
-    });
+    program.command("logout")
+        .description("Remove the saved WorkBuddy client connection")
+        .action(async () => { await cancelLogin(); removeClientSession(); });
+} else {
+    // 设置API Key
+    program.command("start")
+        .description("Start the adspower runtime")
+        .option("-k, --api-key <apiKey>", "Set the API key for the adspower runtime")
+        .addOption(new Option("--base-url <baseUrl>", "Set the base URL for the adspower runtime").hideHelp())
+        .addOption(new Option("--node-env <nodeEnv>", "Set the node environment for the adspower runtime").hideHelp())
+        .action(async (options) => {
+            const resolvedApiKey = resolveStartApiKey(options.apiKey, process.env);
+            if (!resolvedApiKey.ok) {
+                logError(resolvedApiKey.error);
+                process.exit(1);
+            }
+            store.setStoreValue('apiKey', resolvedApiKey.apiKey);
+            if (options.baseUrl) {
+                store.setStoreValue('baseUrl', options.baseUrl);
+            }
+            if (options.nodeEnv) {
+                store.setStoreValue('nodeEnv', options.nodeEnv);
+            }
+            await startChild();
+        });
 
-program.command("status")
-    .description("Get the status of the adspower runtime")
-    .action(async () => {
-        getChildStatus();
-    });
+    program.command("stop")
+        .description("Stop the adspower runtime")
+        .action(async () => {
+            await stopChild();
+        });
+
+    program.command("restart")
+        .description("Restart the adspower runtime")
+        .action(async () => {
+            await restartChild();
+        });
+
+    program.command("status")
+        .description("Get the status of the adspower runtime")
+        .action(async () => {
+            await getChildStatus();
+        });
+}
 
 for (const cmd of Object.keys(STATELESS_HANDLERS)) {
     const fnc = STATELESS_HANDLERS[cmd].fn;

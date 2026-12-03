@@ -42,10 +42,14 @@
   - **fakey** (optional): 2FA key for online 2FA code generators.
 - **fingerprint_config** (optional): Browser fingerprint config; see [fingerprint-config.md](fingerprint-config.md).
 
+- **random_fingerprint** (optional): String `"0"` (disabled, API default) or `"1"` (enabled). Pass at the top level, alongside **fingerprint_config**; omitted values are not sent.
+
 **update-browser** — Update the browser.
 
 - **profile_id** (required): The profile id of the browser to update.
 - **platform**, **tabs**, **cookie**, **username**, **password**, **fakey**, **ignore_cookie_error** (`'0'`|`'1'`), **group_id**, **name** (max 100), **remark** (max 1500), **country** (lowercase two-letter code such as `us`, `gb`, or `jp`), **region**, **city**, **ip**, **ipchecker** (`'ip2location'` | `'ipapi'` | `'ipfoxy'`), **category_id**, **user_proxy_config** (see [user-proxy-config.md](user-proxy-config.md)), **proxyid**, **fingerprint_config** (see [fingerprint-config.md](fingerprint-config.md)), **launch_args**, **profile_tag_ids** (array, max 30), **platform_account** (`domain_name` 和 `login_user` 必填，`password` / `fakey` 可选), **tags_update_type** (`'1'` replace all tags, `'2'` append and truncate to 30) (all optional).
+
+- **random_fingerprint** (optional): String `"0"` (disabled, API default) or `"1"` (enabled). Pass at the top level, alongside **fingerprint_config**; omitted values are not sent.
 
 **delete-browser** — Delete the browser(s).
 

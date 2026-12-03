@@ -130,7 +130,7 @@ export const startChild = (type?: string) => {
                     if (serverMsg[1]) {
                         logError(`ERROR - ${serverMsg[1]}`);
                     }
-                    process.exit(0);
+                    process.exit(1);
                 }
                 if (text === 'start') {
                     clearTimeout(timer);
@@ -169,7 +169,7 @@ export const startChild = (type?: string) => {
                 store.setStoreValue('status', 'stop');
                 store.clear();
                 removePidFile();
-                process.exit(0);
+                process.exit(1);
             });
             child.on('exit', async (code, signal) => {
                 await browsersKill();
@@ -208,6 +208,7 @@ export const stopChild = async () => {
                 removePidFile();
             } catch (error) {
                 logError(`[!] Stop child fail: ${error instanceof Error ? error.message : JSON.stringify(error)}`);
+                process.exitCode = 1;
                 if (isRun) {
                     logWarning(`[!] Please manually close the browser process: ${processInstance.pid}`);
                 }
@@ -216,6 +217,7 @@ export const stopChild = async () => {
         }
         logSuccess('[i] Adspower program is stopped');
     } else {
+        removePidFile();
         logInfo('[i] No running adspower program');
     }
 }
@@ -248,14 +250,16 @@ export const getChildStatus = async () => {
         if (!isRun) {
             removePidFile();
             logInfo('[i] Adspower program is not running');
-            return;
+            return false;
         }
         const status = processInstance.status;
         if (status === 'starting') {
             logSuccess('[i] Adspower program is starting...');
+            return true;
         } else if (status === 'doing' && processInstance.apiPort) {
             logSuccess('[i] Adspower program is running at:');
             logSuccess(` - http://local.adspower.net:${ processInstance.apiPort }`);
+            return true;
         } else if (status === 'stop') {
             logInfo('[i] Adspower program is stopped');
         } else {
@@ -264,4 +268,5 @@ export const getChildStatus = async () => {
     } else {
         logInfo('[i] Adspower program is not running');
     }
+    return false;
 }
