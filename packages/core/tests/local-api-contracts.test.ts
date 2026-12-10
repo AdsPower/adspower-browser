@@ -35,6 +35,31 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
+describe('random_fingerprint profile parameter', () => {
+    const cases = [
+        { command: 'create-browser', schema: schemas.createBrowserSchema, required: { group_id: '0' } },
+        { command: 'update-browser', schema: schemas.updateBrowserSchema, required: { profile_id: 'abc' } },
+    ] as const;
+
+    for (const { command, schema, required } of cases) {
+        it.each(['0', '1'])(`${command}: sends random_fingerprint=%s at the top level`, (value) => {
+            const parsed = schema.parse({ ...required, random_fingerprint: value });
+            const body = buildRequestBodyFor(command, parsed);
+            expect(body.random_fingerprint).toBe(value);
+            expect(body.fingerprint_config ?? {}).not.toHaveProperty('random_fingerprint');
+        });
+
+        it(`${command}: leaves omitted random_fingerprint out of the request`, () => {
+            const parsed = schema.parse(required);
+            expect(buildRequestBodyFor(command, parsed)).not.toHaveProperty('random_fingerprint');
+        });
+
+        it.each([0, 1, true, false, '2', '', null])(`${command}: rejects invalid random_fingerprint=%s`, (value) => {
+            expect(schema.safeParse({ ...required, random_fingerprint: value }).success).toBe(false);
+        });
+    }
+});
+
 describe('Zod schemas accept Postman-style external keys', () => {
     it('open-browser: supports documented Postman field names', () => {
         mustParse(

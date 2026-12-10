@@ -69,3 +69,5 @@ packages/adspower-browser/cwd/**
 # superpower
 docs/
 .worktrees/
+
+connectors/

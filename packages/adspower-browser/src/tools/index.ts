@@ -1,5 +1,6 @@
 import * as readline from 'node:readline/promises';
-import * as os from "node:os";
+import { getPidFileDir } from "./paths";
+import { isClientMode, readClientSession, hasClientSession } from "../clientSession";
 import * as path from "node:path";
 import * as fs from "node:fs";
 import * as crypto from "node:crypto";
@@ -65,19 +66,6 @@ const taskKillFlowser = () =>
         });
     });
 
-const getHomedir = () => {
-    // 默认设置为`~`，防止Linux在开机启动时Node无法获取homedir
-    return (typeof os.homedir == "function" ? os.homedir() : process.env[process.platform == "win32" ? "USERPROFILE" : "HOME"]) || "~";
-};
-
-const getPidFileDir = () => {
-    const dir = path.join(getHomedir(), ".adspowerCli");
-    if (!fs.existsSync(dir)) {
-        ensureDirSync(dir);
-    }
-    return dir;
-};
-
 const pidFileName = () => {
     const md5 = crypto.createHash("md5").update(VERSION_FILE).digest("hex");
     return md5;
@@ -85,11 +73,12 @@ const pidFileName = () => {
 
 export const writePidFile = (config: any) => {
     const filePath = path.join(getPidFileDir(), pidFileName());
-    outputJsonSync(filePath, config || {});
+    outputJsonSync(filePath, config || {}, { mode: 0o600 });
+    if (process.platform !== 'win32') fs.chmodSync(filePath, 0o600);
 };
 
 export const readPidFile = () => {
-    const filePath = path.join(getPidFileDir(), pidFileName());
+    const filePath = path.join(getPidFileDir(false), pidFileName());
     if (fs.existsSync(filePath)) {
         return readJsonSync(filePath);
     }
@@ -127,17 +116,23 @@ export const ensureBrowserPath = () => {
 }
 
 export const getApiKeyAndPort = (options: any) => {
+    if (isClientMode()) {
+        const session = readClientSession();
+        if (!session) throw new Error('No saved client connection. Run ads login first.');
+        return { apiKey: session.apiKey, port: String(session.apiPort), rpaPort: String(session.rpaPort) };
+    }
     const apiKey = options.apiKey;
     const port = options.port;
     if (port) {
         return {
             apiKey: apiKey || '',
-            port
+            port, rpaPort: options.rpaPort
         };
     }
     const result = {
         apiKey: apiKey,
         port: port,
+        rpaPort: options.rpaPort,
     };
     const processInstance = readPidFile();
     if (!apiKey) {
@@ -154,6 +149,7 @@ export const getApiKeyAndPort = (options: any) => {
 }
 
 export const hasRunning = async (options: any) => {
+    if (isClientMode()) return hasClientSession();
     const { port } = options;
     if (port) {
         return true;

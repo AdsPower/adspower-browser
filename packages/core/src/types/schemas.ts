@@ -247,6 +247,7 @@ export const schemas = {
         profile_tag_ids: z.array(z.string()).max(30).optional()
             .describe('Tag IDs to assign to the profile, max 30 tags per profile. Example: ["tag1","tag2"]'),
         fingerprint_config: fingerprintConfigSchema.optional().default({ browser_kernel_config: { version: 'latest', type: 'chrome' } }),
+        random_fingerprint: z.enum(['0', '1']).optional().describe('Random fingerprint: "0" disabled (API default), "1" enabled. Top-level profile parameter.'),
         platform_account: platformAccountSchema,
     }).strict(),
 
@@ -270,6 +271,7 @@ export const schemas = {
         user_proxy_config: userProxyConfigSchema.optional(),
         proxyid: z.string().optional().describe('Proxy ID'),
         fingerprint_config: fingerprintConfigSchema.optional(),
+        random_fingerprint: z.enum(['0', '1']).optional().describe('Random fingerprint: "0" disabled (API default), "1" enabled. Top-level profile parameter.'),
         launch_args: z.string().optional().describe('Browser startup parameters'),
         profile_tag_ids: z.array(z.string()).max(30).optional()
             .describe('Tag IDs to set on the profile, max 30 tags per profile. Example: ["tag1","tag2"]'),
