@@ -1,3 +1,4 @@
+import { connectionError } from './connection.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { browserBase } from '@adspower/local-api-core';
 
@@ -17,6 +18,8 @@ export function wrapHandler(handler: Function) {
                 content
             };
         } catch (error) {
+            const failure = connectionError(error);
+            if (failure) return failure;
             let errorMessage = error instanceof Error ? error.message : String(error);
             const lowerErrorMessage = errorMessage.toLowerCase();
             if (

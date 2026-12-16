@@ -1,6 +1,7 @@
+import { checkStatus } from './connection.js';
 import { registerLocalRpaTools } from '../rpa/local.js';
 import { registerRemoteRpaTools } from '../rpa/remote.js';
-import type { RpaToolAnnotations } from '../rpa/types.js';
+import type { RegisterRpaTool, RpaToolAnnotations } from '../rpa/types.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import {
     CallToolRequestSchema,
@@ -114,130 +115,133 @@ export function registerTools(server: McpServer) {
     const tool = (name: string, description: string, schema: z.ZodTypeAny, handler: ToolHandler, annotations?: RpaToolAnnotations) =>
         registerZod4Tool(server, tools, name, description, schema, handler, annotations);
 
-    registerLocalRpaTools(tool);
-    registerRemoteRpaTools(tool);
+    const apiTool: RegisterRpaTool = (name, description, schema, handler, annotations) =>
+        tool(name, description + ' Requires AdsPower running on the MCP host with Local API enabled and matching PORT (default 50325). Use check-status to verify.', schema, handler, annotations);
+    registerLocalRpaTools((name, description, schema, handler, annotations) =>
+        tool(name, description + ' Requires local RPA Plus with matching RPA_PORT (default 20409). Use check-status with diagnostics=true to test TCP.', schema, handler, annotations));
+    registerRemoteRpaTools(apiTool);
 
-    tool('open-browser', buildMcpToolDescription('open-browser', 'Open the browser, both environment and profile mean browser'), schemas.openBrowserSchema,
+    apiTool('open-browser', buildMcpToolDescription('open-browser', 'Open the browser, both environment and profile mean browser'), schemas.openBrowserSchema,
         wrapHandler(browserHandlers.openBrowser));
 
-    tool('close-browser', buildMcpToolDescription('close-browser', 'Close the browser'), schemas.closeBrowserSchema,
+    apiTool('close-browser', buildMcpToolDescription('close-browser', 'Close the browser'), schemas.closeBrowserSchema,
         wrapHandler(browserHandlers.closeBrowser));
 
-    tool('create-browser', buildMcpToolDescription('create-browser', 'Create a browser'), schemas.createBrowserSchema,
+    apiTool('create-browser', buildMcpToolDescription('create-browser', 'Create a browser'), schemas.createBrowserSchema,
         wrapHandler(browserHandlers.createBrowser));
 
-    tool('update-browser', buildMcpToolDescription('update-browser', 'Update the browser'), schemas.updateBrowserSchema,
+    apiTool('update-browser', buildMcpToolDescription('update-browser', 'Update the browser'), schemas.updateBrowserSchema,
         wrapHandler(browserHandlers.updateBrowser));
 
-    tool('delete-browser', buildMcpToolDescription('delete-browser', 'Delete the browser'), schemas.deleteBrowserSchema,
+    apiTool('delete-browser', buildMcpToolDescription('delete-browser', 'Delete the browser'), schemas.deleteBrowserSchema,
         wrapHandler(browserHandlers.deleteBrowser));
 
-    tool('get-recycle-bin-list', buildMcpToolDescription('get-recycle-bin-list', 'List browser profiles in the recycle bin from the last 30 days'), schemas.getRecycleBinListSchema,
+    apiTool('get-recycle-bin-list', buildMcpToolDescription('get-recycle-bin-list', 'List browser profiles in the recycle bin from the last 30 days'), schemas.getRecycleBinListSchema,
         wrapHandler(browserHandlers.getRecycleBinList));
 
-    tool('restore-recycle-bin', buildMcpToolDescription('restore-recycle-bin', 'Restore one or more deleted browser profiles from the recycle bin into a group'), schemas.restoreRecycleBinSchema,
+    apiTool('restore-recycle-bin', buildMcpToolDescription('restore-recycle-bin', 'Restore one or more deleted browser profiles from the recycle bin into a group'), schemas.restoreRecycleBinSchema,
         wrapHandler(browserHandlers.restoreRecycleBin));
 
-    tool('get-browser-list', buildMcpToolDescription('get-browser-list', 'Get the list of browsers'), schemas.getBrowserListSchema,
+    apiTool('get-browser-list', buildMcpToolDescription('get-browser-list', 'Get the list of browsers'), schemas.getBrowserListSchema,
         wrapHandler(browserHandlers.getBrowserList));
 
-    tool('get-opened-browser', buildMcpToolDescription('get-opened-browser', 'Get the list of opened browsers'), schemas.emptySchema,
+    apiTool('get-opened-browser', buildMcpToolDescription('get-opened-browser', 'Get the list of opened browsers'), schemas.emptySchema,
         wrapHandler(browserHandlers.getOpenedBrowser));
 
-    tool('move-browser', buildMcpToolDescription('move-browser', 'Move browsers to a group'), schemas.moveBrowserSchema,
+    apiTool('move-browser', buildMcpToolDescription('move-browser', 'Move browsers to a group'), schemas.moveBrowserSchema,
         wrapHandler(browserHandlers.moveBrowser));
 
-    tool('get-profile-cookies', buildMcpToolDescription('get-profile-cookies', 'Query and return cookies of the specified profile. Only one profile can be queried per request.'), schemas.getProfileCookiesSchema,
+    apiTool('get-profile-cookies', buildMcpToolDescription('get-profile-cookies', 'Query and return cookies of the specified profile. Only one profile can be queried per request.'), schemas.getProfileCookiesSchema,
         wrapHandler(browserHandlers.getProfileCookies));
 
-    tool('get-profile-ua', buildMcpToolDescription('get-profile-ua', 'Query and return the User-Agent of specified profiles. Up to 10 profiles can be queried per request.'), schemas.getProfileUaSchema,
+    apiTool('get-profile-ua', buildMcpToolDescription('get-profile-ua', 'Query and return the User-Agent of specified profiles. Up to 10 profiles can be queried per request.'), schemas.getProfileUaSchema,
         wrapHandler(browserHandlers.getProfileUa));
 
-    tool('close-all-profiles', buildMcpToolDescription('close-all-profiles', 'Close all opened profiles on the current device'), schemas.closeAllProfilesSchema,
+    apiTool('close-all-profiles', buildMcpToolDescription('close-all-profiles', 'Close all opened profiles on the current device'), schemas.closeAllProfilesSchema,
         wrapHandler(browserHandlers.closeAllProfiles));
 
-    tool('new-fingerprint', buildMcpToolDescription('new-fingerprint', 'Generate a new fingerprint for specified profiles. Up to 10 profiles are supported per request.'), schemas.newFingerprintSchema,
+    apiTool('new-fingerprint', buildMcpToolDescription('new-fingerprint', 'Generate a new fingerprint for specified profiles. Up to 10 profiles are supported per request.'), schemas.newFingerprintSchema,
         wrapHandler(browserHandlers.newFingerprint));
 
-    tool('delete-cache-v2', buildMcpToolDescription('delete-cache-v2', 'Clear local cache of specific profiles.For account security, please ensure that there are no open browsers on the device when using this interface.'), schemas.deleteCacheV2Schema,
+    apiTool('delete-cache-v2', buildMcpToolDescription('delete-cache-v2', 'Clear local cache of specific profiles.For account security, please ensure that there are no open browsers on the device when using this interface.'), schemas.deleteCacheV2Schema,
         wrapHandler(browserHandlers.deleteCacheV2));
 
-    tool('share-profile', buildMcpToolDescription('share-profile', 'Share profiles via account email or phone number. The maximum number of profiles that can be shared at one time is 200.'), schemas.shareProfileSchema,
+    apiTool('share-profile', buildMcpToolDescription('share-profile', 'Share profiles via account email or phone number. The maximum number of profiles that can be shared at one time is 200.'), schemas.shareProfileSchema,
         wrapHandler(browserHandlers.shareProfile));
 
-    tool('get-browser-active', buildMcpToolDescription('get-browser-active', 'Get active browser profile information'), schemas.getBrowserActiveSchema,
+    apiTool('get-browser-active', buildMcpToolDescription('get-browser-active', 'Get active browser profile information'), schemas.getBrowserActiveSchema,
         wrapHandler(browserHandlers.getBrowserActive));
 
-    tool('get-cloud-active', buildMcpToolDescription('get-cloud-active', 'Query the status of browser profiles by user_ids, up to 100 profiles per request. If the team has enabled "Multi device mode," specific statuses cannot be retrieved and the response will indicate "Profile not opened."'), schemas.getCloudActiveSchema,
+    apiTool('get-cloud-active', buildMcpToolDescription('get-cloud-active', 'Query the status of browser profiles by user_ids, up to 100 profiles per request. If the team has enabled "Multi device mode," specific statuses cannot be retrieved and the response will indicate "Profile not opened."'), schemas.getCloudActiveSchema,
         wrapHandler(browserHandlers.getCloudActive));
 
-    tool('create-group', buildMcpToolDescription('create-group', 'Create a browser group'), schemas.createGroupSchema,
+    apiTool('create-group', buildMcpToolDescription('create-group', 'Create a browser group'), schemas.createGroupSchema,
         wrapHandler(groupHandlers.createGroup));
 
-    tool('update-group', buildMcpToolDescription('update-group', 'Update the browser group'), schemas.updateGroupSchema,
+    apiTool('update-group', buildMcpToolDescription('update-group', 'Update the browser group'), schemas.updateGroupSchema,
         wrapHandler(groupHandlers.updateGroup));
 
-    tool('get-group-list', buildMcpToolDescription('get-group-list', 'Get the list of groups'), schemas.getGroupListSchema,
+    apiTool('get-group-list', buildMcpToolDescription('get-group-list', 'Get the list of groups'), schemas.getGroupListSchema,
         wrapHandler(groupHandlers.getGroupList));
 
-    tool('create-member', buildMcpToolDescription('create-member', 'Create a team member'), schemas.createMemberSchema,
+    apiTool('create-member', buildMcpToolDescription('create-member', 'Create a team member'), schemas.createMemberSchema,
         wrapHandler(memberHandlers.createMember));
 
-    tool('update-member', buildMcpToolDescription('update-member', 'Update a team member'), schemas.updateMemberSchema,
+    apiTool('update-member', buildMcpToolDescription('update-member', 'Update a team member'), schemas.updateMemberSchema,
         wrapHandler(memberHandlers.updateMember));
 
-    tool('reset-member-password', buildMcpToolDescription('reset-member-password', 'Reset a team member password'), schemas.resetMemberPasswordSchema,
+    apiTool('reset-member-password', buildMcpToolDescription('reset-member-password', 'Reset a team member password'), schemas.resetMemberPasswordSchema,
         wrapHandler(memberHandlers.resetMemberPassword));
 
-    tool('delete-member', buildMcpToolDescription('delete-member', 'Permanently delete a team member'), schemas.deleteMemberSchema,
+    apiTool('delete-member', buildMcpToolDescription('delete-member', 'Permanently delete a team member'), schemas.deleteMemberSchema,
         wrapHandler(memberHandlers.deleteMember));
 
-    tool('get-member-list', buildMcpToolDescription('get-member-list', 'Get the list of team members'), schemas.getMemberListSchema,
+    apiTool('get-member-list', buildMcpToolDescription('get-member-list', 'Get the list of team members'), schemas.getMemberListSchema,
         wrapHandler(memberHandlers.getMemberList));
 
-    tool('get-member-group-list', buildMcpToolDescription('get-member-group-list', 'Get the list of member groups'), schemas.getMemberGroupListSchema,
+    apiTool('get-member-group-list', buildMcpToolDescription('get-member-group-list', 'Get the list of member groups'), schemas.getMemberGroupListSchema,
         wrapHandler(memberHandlers.getMemberGroupList));
 
-    tool('check-status', buildMcpToolDescription('check-status', 'Check the availability of the current device API interface (Connection Status)'), schemas.emptySchema,
-        wrapHandler(applicationHandlers.checkStatus));
+    tool('check-status', buildMcpToolDescription('check-status', 'Use {} to check Local API. Requires AdsPower running on the MCP host with Local API enabled and matching PORT (default 50325). Use {"diagnostics":true} for offline TCP checks of both local ports without authentication, even when AdsPower is stopped. TCP success alone does not verify API readiness.'), z.object({ diagnostics: z.boolean().optional() }),
+        wrapHandler(checkStatus));
 
-    tool('get-application-list', buildMcpToolDescription('get-application-list', 'Get application categories with optional category_id filtering and page/limit pagination.'), schemas.getApplicationListSchema,
+    apiTool('get-application-list', buildMcpToolDescription('get-application-list', 'Get application categories with optional category_id filtering and page/limit pagination.'), schemas.getApplicationListSchema,
         wrapHandler(applicationHandlers.getApplicationList));
 
-    tool('create-proxy', buildMcpToolDescription('create-proxy', 'Create a proxy'), schemas.createProxyMcpSchema,
+    apiTool('create-proxy', buildMcpToolDescription('create-proxy', 'Create a proxy'), schemas.createProxyMcpSchema,
         wrapHandler((params: { proxies: Parameters<typeof proxyHandlers.createProxy>[0] }) => proxyHandlers.createProxy(params.proxies)));
 
-    tool('update-proxy', buildMcpToolDescription('update-proxy', 'Update the proxy'), schemas.updateProxySchema,
+    apiTool('update-proxy', buildMcpToolDescription('update-proxy', 'Update the proxy'), schemas.updateProxySchema,
         wrapHandler(proxyHandlers.updateProxy));
 
-    tool('get-dynamic-proxy-traffic', buildMcpToolDescription('get-dynamic-proxy-traffic', 'Query and return dynamic proxy traffic for the current team, including available traffic, traffic package expiration dates, and daily traffic consumption for the current month or a specified date range.'), schemas.getDynamicProxyTrafficSchema,
+    apiTool('get-dynamic-proxy-traffic', buildMcpToolDescription('get-dynamic-proxy-traffic', 'Query and return dynamic proxy traffic for the current team, including available traffic, traffic package expiration dates, and daily traffic consumption for the current month or a specified date range.'), schemas.getDynamicProxyTrafficSchema,
         wrapHandler(proxyHandlers.getDynamicProxyTraffic));
 
-    tool('get-proxy-list', buildMcpToolDescription('get-proxy-list', 'Get the list of proxies'), schemas.getProxyListSchema,
+    apiTool('get-proxy-list', buildMcpToolDescription('get-proxy-list', 'Get the list of proxies'), schemas.getProxyListSchema,
         wrapHandler(proxyHandlers.getProxyList));
 
-    tool('delete-proxy', buildMcpToolDescription('delete-proxy', 'Delete the proxy'), schemas.deleteProxySchema,
+    apiTool('delete-proxy', buildMcpToolDescription('delete-proxy', 'Delete the proxy'), schemas.deleteProxySchema,
         wrapHandler(proxyHandlers.deleteProxy));
 
-    tool('get-tag-list', buildMcpToolDescription('get-tag-list', 'Get the list of browser tags'), schemas.getTagListSchema,
+    apiTool('get-tag-list', buildMcpToolDescription('get-tag-list', 'Get the list of browser tags'), schemas.getTagListSchema,
         wrapHandler(tagHandlers.getTagList));
 
-    tool('create-tag', buildMcpToolDescription('create-tag', 'Create browser tags (batch supported)'), schemas.createTagSchema,
+    apiTool('create-tag', buildMcpToolDescription('create-tag', 'Create browser tags (batch supported)'), schemas.createTagSchema,
         wrapHandler(tagHandlers.createTag));
 
-    tool('update-tag', buildMcpToolDescription('update-tag', 'Update browser tags (batch supported)'), schemas.updateTagSchema,
+    apiTool('update-tag', buildMcpToolDescription('update-tag', 'Update browser tags (batch supported)'), schemas.updateTagSchema,
         wrapHandler(tagHandlers.updateTag));
 
-    tool('delete-tag', buildMcpToolDescription('delete-tag', 'Delete browser tags'), schemas.deleteTagSchema,
+    apiTool('delete-tag', buildMcpToolDescription('delete-tag', 'Delete browser tags'), schemas.deleteTagSchema,
         wrapHandler(tagHandlers.deleteTag));
 
-    tool('download-kernel', buildMcpToolDescription('download-kernel', 'Download or update a browser kernel version'), schemas.downloadKernelSchema,
+    apiTool('download-kernel', buildMcpToolDescription('download-kernel', 'Download or update a browser kernel version'), schemas.downloadKernelSchema,
         wrapHandler(kernelHandlers.downloadKernel));
 
-    tool('get-kernel-list', buildMcpToolDescription('get-kernel-list', 'Get browser kernel list by type or all'), schemas.getKernelListSchema,
+    apiTool('get-kernel-list', buildMcpToolDescription('get-kernel-list', 'Get browser kernel list by type or all'), schemas.getKernelListSchema,
         wrapHandler(kernelHandlers.getKernelList));
 
-    tool('update-patch', buildMcpToolDescription('update-patch', 'Update AdsPower to latest patch version'), schemas.updatePatchSchema,
+    apiTool('update-patch', buildMcpToolDescription('update-patch', 'Update AdsPower to latest patch version'), schemas.updatePatchSchema,
         wrapHandler(patchHandlers.updatePatch));
 
     tool('connect-browser-with-ws', buildMcpToolDescription('connect-browser-with-ws', 'Connect the browser with the ws url'), schemas.createAutomationSchema,
