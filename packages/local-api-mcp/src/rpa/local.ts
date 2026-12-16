@@ -1,3 +1,4 @@
+import { connectionError } from '../utils/connection.js';
 import { rpaLocalTools } from '@adspower/local-api-core';
 import type { RegisterRpaTool } from './types.js';
 
@@ -11,6 +12,8 @@ export function registerLocalRpaTools(register: RegisterRpaTool): void {
                 try {
                     return { content: [{ type: 'text', text: await tool.handler(params) }] };
                 } catch (error) {
+                    const failure = connectionError(error);
+                    if (failure) return failure;
                     return {
                         isError: true,
                         content: [{ type: 'text', text: error instanceof Error ? error.message : String(error) }],

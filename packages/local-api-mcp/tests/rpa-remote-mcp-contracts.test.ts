@@ -8,7 +8,7 @@ import { CONFIG, updateConfig } from '../../core/src/constants/config';
 const client = vi.hoisted(() => ({
     get: vi.fn(), post: vi.fn(), defaults: { timeout: 0 }, interceptors: { request: { use: vi.fn() } },
 }));
-vi.mock('axios', () => ({ default: { create: vi.fn(() => client), get: vi.fn(), post: vi.fn() } }));
+vi.mock('axios', async importOriginal => ({ ...await importOriginal<typeof import('axios')>(), default: { create: vi.fn(() => client), get: vi.fn(), post: vi.fn() } }));
 const initial = { ...CONFIG };
 afterEach(() => { vi.clearAllMocks(); Object.assign(CONFIG, initial); });
 
@@ -33,7 +33,8 @@ it('registers exactly the 26 supplied remote mappings alongside all 26 local too
     expect(new Set(listed.map((tool: any) => tool.name)).size).toBe(listed.length);
     for (const tool of remote) {
         expect(tool.inputSchema.type).toBe('object');
-        expect(tool.description).toBe(rpaRemoteTools.find(definition => tool.name === `rpa-${definition.name}`)?.description);
+        expect(tool.description).toContain('Local API');
+        expect(tool.description).toContain(rpaRemoteTools.find(definition => tool.name === `rpa-${definition.name}`)?.description);
     }
 });
 

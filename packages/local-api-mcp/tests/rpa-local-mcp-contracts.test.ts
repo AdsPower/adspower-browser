@@ -5,7 +5,7 @@ import { rpaLocalTools, updateConfig } from '@adspower/local-api-core';
 import { CONFIG } from '../../core/src/constants/config';
 import { registerTools } from '../src/utils/toolRegister';
 
-vi.mock('axios', () => ({ default: {
+vi.mock('axios', async importOriginal => ({ ...await importOriginal<typeof import('axios')>(), default: {
     post: vi.fn(), get: vi.fn(),
     create: () => ({ interceptors: { request: { use: vi.fn() } } }),
 } }));
@@ -38,7 +38,8 @@ describe('RPA local MCP registration', () => {
         expect(local.map((tool: any) => tool.name)).toEqual(rpaLocalTools.map(tool => `rpa-${tool.name}`));
         for (const tool of local) {
             expect(tool.inputSchema.type).toBe('object');
-            expect(tool.description).toBe(rpaLocalTools.find(definition => tool.name === `rpa-${definition.name}`)?.description);
+            expect(tool.description).toContain('RPA_PORT');
+            expect(tool.description).toContain(rpaLocalTools.find(definition => tool.name === `rpa-${definition.name}`)?.description);
         }
         expect(local.some((tool: any) => /status|download|callback/.test(tool.name))).toBe(false);
         expect(local.find((tool: any) => tool.name === 'rpa-get-task-log').annotations.readOnlyHint).toBe(true);
