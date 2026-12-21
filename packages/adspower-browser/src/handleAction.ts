@@ -1,4 +1,3 @@
-import { isClientMode } from "./clientSession";
 import { RPA_HANDLERS } from './cliRpa';
 import { updateConfig } from "@adspower/local-api-core";
 import { green } from "colors";
@@ -51,11 +50,6 @@ const trackKernelDownload = async (fnc: HandlerFn, args: Record<string, any>) =>
 export const handleAction = async (params: any, options: any, command: any, fnc: HandlerFn) => {
     const isRun = await hasRunning(options);
     if (!isRun) {
-        if (isClientMode()) {
-            logError('[!] No saved client connection. Run ads login first.');
-            process.exitCode = 1;
-            return;
-        }
         logError('[!] Adspower runtime is not running');
         const info = `[i] Please run "${green("adspower-browser start -k <apiKey>")}" to start the adspower runtime`;
         console.log(info);
@@ -86,7 +80,7 @@ export const handleAction = async (params: any, options: any, command: any, fnc:
         } else if (commandName === 'update-patch') {
             const result = await fnc(args);
             const out = typeof result === 'string' ? result : JSON.stringify(result, null, 2);
-            if (!isClientMode() && !out.includes('The client is already on the latest patch version. No update is required')) {
+            if (!out.includes('The client is already on the latest patch version. No update is required')) {
                 await sleepTime(1000 * 60);
                 loading.stop();
                 await restartChild();
