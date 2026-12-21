@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { ChildProcess, fork } from 'node:child_process';
@@ -26,6 +27,7 @@ const getRuntimeExecArgv = (): string[] => {
 const getEnv = (): Record<string, string | boolean | undefined> => {
     const env: Record<string, string | boolean | undefined> = {
         ...process.env, // 系统的环境变量信息
+        AUTH: randomBytes(32).toString('hex'),
         API_KEY: store.getStoreValue('apiKey'),
         IS_CLOUD_BROWSER: true,                         // 云浏览器场景预留标识
     };
