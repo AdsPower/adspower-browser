@@ -1,0 +1,14 @@
+{
+  "name": "adspower",
+  "metadata": { "description": "AdsPower plugins for local browser profile management and automation." },
+  "owner": {
+    "name": "AdsPower"
+  },
+  "plugins": [
+    {
+      "name": "adspower-browser",
+      "source": "./plugins/claude",
+      "description": "Manage AdsPower browser profiles, groups and automation through the local AdsPower API."
+    }
+  ]
+}

@@ -70,4 +70,13 @@ packages/adspower-browser/cwd/**
 docs/
 .worktrees/
 
+# Local plugin submissions and packaging
 connectors/
+/dist-marketplace/
+
+# Track only the Codex marketplace index.
+!/.agents/
+/.agents/*
+!/.agents/plugins/
+/.agents/plugins/*
+!/.agents/plugins/marketplace.json

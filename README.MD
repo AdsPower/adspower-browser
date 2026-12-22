@@ -46,7 +46,39 @@ Linux：adspower_global --headless=true --api-key=your_api_key --api-port=50325
 
 ### AdsPower MCP
 
-Claude Code: 
+#### Codex plugin marketplace
+
+Once the marketplace is available on the default branch, run
+
+```sh
+codex plugin marketplace add AdsPower/adspower-browser
+codex plugin add adspower-browser@adspower
+```
+
+See the [Codex plugin guide](plugins/codex/README.md) for local installation and required device settings. Skip the manual Codex MCP registration below when using the plugin.
+
+#### Cursor Marketplace
+
+The [Cursor marketplace index](.cursor-plugin/marketplace.json) points to the
+[AdsPower Browser MCP plugin](plugins/cursor/README.md). Use the plugin or the manual MCP configuration below to avoid registering the same tools twice.
+
+#### Claude Code marketplace
+
+After the marketplace is published to the default branch, install with
+
+```bash
+claude plugin marketplace add AdsPower/adspower-browser
+claude plugin install adspower-browser@adspower
+```
+
+Enter your AdsPower API key and Local API port. The RPA port is optional.
+See the [Claude Code setup guide](plugins/claude/README.md) for local installation, configuration and troubleshooting.
+
+#### Manual MCP setup
+
+Use this alternative if you are skipping the plugin.
+
+Claude Code
 ```bash
 claude mcp add adspower-local-api -e PORT="50325" -e API_KEY="your_api_key" -- npx -y local-api-mcp-typescript
 ```
