@@ -183,7 +183,7 @@ ads get-application-list '{"category_id":"123","page":1,"limit":20}'
 ```bash
 ads create-proxy '[{"type":"http","host":"127.0.0.1","port":"8080"}]'  # top-level array; type, host, port required per item
 ads update-proxy '{"proxy_id":"proxy-1","proxy_url":"https://refresh.example.com"}'
-ads get-dynamic-proxy-traffic                    # start_date?, end_date? (YYYY-MM-DD); available traffic, package expiration dates, daily usage; defaults to current month through today
+ads get-dynamic-proxy-traffic                    # type? (residential by default, or mobile), start_date?, end_date? (YYYY-MM-DD); available traffic, package expiration dates, daily usage; defaults to current month through today
 ads get-proxy-list '{}'                         # limit?, page?, proxy_id[]?
 ads delete-proxy '{"proxy_id":["..."]}'        # proxy_id required, max 100
 ```
