@@ -1,6 +1,6 @@
 {
   "name": "local-api-mcp-typescript",
-  "version": "2.1.4",
+  "version": "2.1.5-beta.1",
   "main": "build/index.js",
   "type": "commonjs",
   "bin": {

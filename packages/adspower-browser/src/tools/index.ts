@@ -1,6 +1,5 @@
 import * as readline from 'node:readline/promises';
 import { getPidFileDir } from "./paths";
-import { isClientMode, readClientSession, hasClientSession } from "../clientSession";
 import * as path from "node:path";
 import * as fs from "node:fs";
 import * as crypto from "node:crypto";
@@ -116,11 +115,6 @@ export const ensureBrowserPath = () => {
 }
 
 export const getApiKeyAndPort = (options: any) => {
-    if (isClientMode()) {
-        const session = readClientSession();
-        if (!session) throw new Error('No saved client connection. Run ads login first.');
-        return { apiKey: session.apiKey, port: String(session.apiPort), rpaPort: String(session.rpaPort) };
-    }
     const apiKey = options.apiKey;
     const port = options.port;
     if (port) {
@@ -149,7 +143,6 @@ export const getApiKeyAndPort = (options: any) => {
 }
 
 export const hasRunning = async (options: any) => {
-    if (isClientMode()) return hasClientSession();
     const { port } = options;
     if (port) {
         return true;

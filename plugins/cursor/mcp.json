@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "adspower-local-api": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "local-api-mcp-typescript@latest"
+      ],
+      "env": {
+        "PORT": "${PORT}",
+        "RPA_PORT": "${RPA_PORT}",
+        "API_KEY": "${API_KEY}"
+      }
+    }
+  }
+}

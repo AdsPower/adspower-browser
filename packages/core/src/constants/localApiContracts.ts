@@ -391,6 +391,7 @@ export const LOCAL_API_CONTRACTS: Record<ContractCommand, LocalApiContract> = {
         method: 'POST',
         path: '/api/v2/proxy/dynamic-proxy-traffic',
         params: {
+            type: { apiName: 'type', location: 'body' },
             start_date: { apiName: 'start_date', location: 'body' },
             end_date: { apiName: 'end_date', location: 'body' },
         },

@@ -1,0 +1,17 @@
+{
+  "name": "adspower",
+  "owner": {
+    "name": "AdsPower"
+  },
+  "metadata": {
+    "description": "AdsPower browser profile management and automation for Cursor.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "adspower-browser",
+      "source": "./plugins/cursor",
+      "description": "Manage isolated browser profiles, proxy IPs, and RPA workflows for multiple e-commerce accounts. Keep the AdsPower client running on this device."
+    }
+  ]
+}

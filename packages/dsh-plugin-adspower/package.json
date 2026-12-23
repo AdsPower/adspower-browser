@@ -1,0 +1,52 @@
+{
+  "name": "dsh-plugin-adspower",
+  "version": "0.1.1",
+  "description": "AdsPower · 首次使用请打开插件配置填写 API Key。Manage browser profiles, proxies and RPA Plus workflows.",
+  "homepage": "https://www.adspower.com/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AdsPower/adspower-browser.git",
+    "directory": "packages/dsh-plugin-adspower"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "sh test-install.sh"
+  },
+  "license": "UNLICENSED",
+  "type": "module",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "adspower",
+    "mcp",
+    "rpa"
+  ],
+  "files": [
+    "cordis.patch.yml",
+    "README.md",
+    "README.zh-CN.md",
+    "index.js",
+    "client.js"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
+      ]
+    }
+  },
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  }
+}

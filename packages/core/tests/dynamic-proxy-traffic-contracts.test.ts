@@ -8,10 +8,13 @@ afterEach(() => vi.restoreAllMocks());
 describe('dynamic proxy traffic', () => {
     it.each([
         {},
+        { type: 'residential' },
+        { type: 'mobile' },
+        { type: 'mobile', start_date: '2026-10-01', end_date: '2026-10-20' },
         { start_date: '2026-10-01' },
         { end_date: '2026-10-20' },
         { start_date: '2026-10-01', end_date: '2026-10-20' },
-    ])('posts only supplied dates and preserves the API data: %j', async (params) => {
+    ])('posts only supplied fields and preserves the API data: %j', async (params) => {
         const data = { traffic: 123 };
         const post = vi.fn().mockResolvedValue({ data: { code: 0, data } });
         vi.spyOn(apiModule, 'getApiClient').mockReturnValue({ post } as any);
@@ -20,6 +23,10 @@ describe('dynamic proxy traffic', () => {
             `${apiModule.getLocalApiBase()}/api/v2/proxy/dynamic-proxy-traffic`, params,
         );
         expect(JSON.parse(result)).toEqual(data);
+    });
+
+    it.each(['', 'other', 'Mobile', 1, null])('rejects unsupported proxy type %j', (type) => {
+        expect(schemas.getDynamicProxyTrafficSchema.safeParse({ type }).success).toBe(false);
     });
 
     it('supports omitted parameters and propagates API errors', async () => {

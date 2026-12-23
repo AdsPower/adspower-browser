@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "adspower-browser",
+  "version": "1.0.0",
+  "description": "Manage AdsPower browser profiles, groups and automation through the local AdsPower API.",
+  "author": {
+    "name": "AdsPower"
+  },
+  "homepage": "https://www.adspower.com",
+  "repository": "https://github.com/AdsPower/adspower-browser",
+  "keywords": [
+    "adspower",
+    "browser-profiles",
+    "e-commerce",
+    "proxy",
+    "rpa",
+    "mcp"
+  ],
+  "license": "MIT"
+}

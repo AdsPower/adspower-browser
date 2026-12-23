@@ -499,6 +499,7 @@ export const schemas = {
     }).strict(),
 
     getDynamicProxyTrafficSchema: z.object({
+        type: z.enum(['residential', 'mobile']).optional().describe('Dynamic proxy type. Defaults to residential in the Local API when omitted'),
         start_date: z.iso.date().optional().describe('Query start date in YYYY-MM-DD format. Defaults to the first day of the current month in the Local API when omitted'),
         end_date: z.iso.date().optional().describe('Query end date in YYYY-MM-DD format. Defaults to the current date in the Local API when omitted')
     }).strict(),

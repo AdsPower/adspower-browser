@@ -70,4 +70,7 @@ packages/adspower-browser/cwd/**
 docs/
 .worktrees/
 
+# Local plugin submissions and packaging
 connectors/
+/dist-marketplace/
+/local_js/
