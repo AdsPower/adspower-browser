@@ -71,6 +71,8 @@ importers:
         specifier: ^5.8.2
         version: 5.8.2
 
+  packages/dsh-plugin-adspower: {}
+
   packages/local-api-mcp:
     dependencies:
       '@modelcontextprotocol/sdk':

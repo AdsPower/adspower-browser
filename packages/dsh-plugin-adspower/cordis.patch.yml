@@ -1,0 +1,3 @@
+- insert:
+    - id: adspower-local-api
+      name: dsh-plugin-adspower
