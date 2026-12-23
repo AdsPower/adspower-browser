@@ -1,5 +1,13 @@
 # AdsPower Browser for Cursor
 
+## 连接设置 · Connection setup
+
+在 Cursor 的插件管理页找到 AdsPower Browser，选择 Configure，在配置页填写密钥和端口。保存后重新加载插件，检查 MCP 状态。如果团队市场没有配置入口，请联系团队管理员检查插件的可用范围。
+
+默认端口为 Local API 50325、RPA Plus 20409。请勿在聊天中发送密钥。可输入「测试 AdsPower 连接，只读检查 1 个环境，不开窗」。
+
+Open Plugins → AdsPower Browser → Configure in the dashboard. Save your variables and reload the plugin. If your team controls plugin settings, contact its administrator.
+
 Connect Cursor to your running AdsPower client through the local MCP server. This plugin provides MCP tools for browser profiles, groups, proxies and RPA workflows. It needs Node.js 18 or later and npx on the machine running the client. The first launch downloads local-api-mcp-typescript from npm using the latest tag.
 
 ## Configure the plugin

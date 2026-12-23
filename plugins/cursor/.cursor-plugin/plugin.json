@@ -1,6 +1,6 @@
 {
   "name": "adspower-browser",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Manage isolated browser profiles, proxy IPs, and RPA workflows for multiple e-commerce accounts. Keep the AdsPower client running on this device.",
   "author": {
     "name": "AdsPower"
@@ -22,10 +22,18 @@
   "variables": {
     "type": "object",
     "properties": {
+      "API_KEY": {
+        "type": "string",
+        "title": "AdsPower Local API Key",
+        "description": "从本机 AdsPower 的 Local API 设置复制密钥。Paste the key here only, never in chat.",
+        "minLength": 1,
+        "format": "password",
+        "writeOnly": true
+      },
       "PORT": {
         "type": "integer",
         "title": "Local API Port",
-        "description": "Enter the AdsPower Local API port on this device.",
+        "description": "本机 AdsPower Local API 端口，默认 50325。Match the port in AdsPower.",
         "default": 50325,
         "minimum": 1,
         "maximum": 65535
@@ -33,21 +41,16 @@
       "RPA_PORT": {
         "type": "integer",
         "title": "RPA Port",
-        "description": "Enter the AdsPower RPA port on this device.",
+        "description": "本机 RPA Plus 端口，默认 20409。Use the port configured in RPA Plus.",
         "default": 20409,
         "minimum": 1,
         "maximum": 65535
-      },
-      "API_KEY": {
-        "type": "string",
-        "title": "API Key",
-        "description": "Enter your AdsPower Local API key.",
-        "minLength": 1
       }
     },
     "required": [
       "PORT",
       "API_KEY"
     ]
-  }
+  },
+  "skills": "./skills/"
 }

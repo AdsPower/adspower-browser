@@ -1,6 +1,6 @@
 {
   "name": "adspower-browser",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Manage AdsPower browser profiles, groups and automation through the local AdsPower API.",
   "author": {
     "name": "AdsPower"
@@ -18,10 +18,17 @@
   ],
   "license": "MIT",
   "userConfig": {
+    "API_KEY": {
+      "type": "string",
+      "title": "AdsPower Local API Key",
+      "description": "从本机 AdsPower 的 Local API 设置复制密钥。Paste the key here only, never in chat.",
+      "sensitive": true,
+      "required": true
+    },
     "PORT": {
       "type": "number",
       "title": "Local API Port",
-      "description": "Enter the AdsPower Local API port on this device.",
+      "description": "本机 AdsPower Local API 端口，默认 50325。Match the port in AdsPower.",
       "default": 50325,
       "min": 1,
       "max": 65535,
@@ -30,18 +37,12 @@
     "RPA_PORT": {
       "type": "number",
       "title": "RPA Port",
-      "description": "Enter the AdsPower RPA port on this device.",
+      "description": "本机 RPA Plus 端口，默认 20409。Use the port configured in RPA Plus.",
       "default": 20409,
       "min": 1,
       "max": 65535,
       "required": false
-    },
-    "API_KEY": {
-      "type": "string",
-      "title": "API Key",
-      "description": "Enter your AdsPower Local API key.",
-      "sensitive": true,
-      "required": true
     }
-  }
+  },
+  "displayName": "AdsPower Browser"
 }
