@@ -1,5 +1,13 @@
 # AdsPower Browser for Claude Code
 
+## 连接设置 · Connection setup
+
+在 Claude Code 输入 `/plugin configure adspower-browser@adspower`，在原生配置框填写密钥和端口。保存后重启 Claude Code，用 `/mcp` 检查服务。
+
+默认端口为 Local API 50325、RPA Plus 20409。请勿在聊天中发送密钥。可输入「测试 AdsPower 连接，只读检查 1 个环境，不开窗」。
+
+Use the Claude Code configuration prompt when enabling the plugin. To edit later, run `/plugin configure adspower-browser@adspower`.
+
 Use Claude Code to list browser profiles, inspect groups and check automation workflows through the AdsPower Local API. Keep AdsPower running on the same machine as Claude Code. Install Node.js 18 or later with npm and npx. The plugin starts the latest published local-api-mcp-typescript package using npx, so first launch requires registry access.
 
 ## Install
