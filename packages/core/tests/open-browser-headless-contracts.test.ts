@@ -74,7 +74,7 @@ describe('browserHandlers.openBrowser headless integration', () => {
         expect(body.headless).toBe('0');
     });
 
-    it('auto headless success response includes bilingual note', async () => {
+    it('returns the client data unchanged when headless is inferred locally', async () => {
         const post = vi.fn().mockResolvedValue({
             data: { code: 0, msg: 'success', data: { ws: { puppeteer: 'ws://x' } } },
         });
@@ -83,7 +83,20 @@ describe('browserHandlers.openBrowser headless integration', () => {
         process.env = { ...origEnv, DISPLAY: '', WAYLAND_DISPLAY: '', CI: '' };
 
         const out = await browserHandlers.openBrowser({ profile_id: 'p1' });
-        expect(out).toContain('自动使用 headless=1');
-        expect(out).toContain('Auto-set headless=1');
+        expect(JSON.parse(out)).toEqual({ ws: { puppeteer: 'ws://x' } });
+    });
+
+    it('forwards cloud mode without inferring headless from the host', async () => {
+        const data = { session_id: 's001', ws: { puppeteer: 'wss://cdp.example' }, connect_url: 'https://view.example' };
+        const post = vi.fn().mockResolvedValue({ data: { code: 0, data } });
+        vi.spyOn(apiModule, 'getApiClient').mockReturnValue({ post } as any);
+        process.env = { ...origEnv, CI: 'true' };
+
+        const output = await browserHandlers.openBrowser({ profile_id: 'abc123', open_mode: 'cloud' });
+
+        expect(post).toHaveBeenCalledWith(`${apiModule.getLocalApiBase()}/api/v2/browser-profile/start`, {
+            profile_id: 'abc123', open_mode: 'cloud',
+        });
+        expect(JSON.parse(output)).toEqual(data);
     });
 });

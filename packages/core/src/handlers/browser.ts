@@ -12,6 +12,7 @@ import type {
     GetRecycleBinListParams,
     RestoreRecycleBinParams,
     GetBrowserListParams,
+    GetOpenedBrowserParams,
     MoveBrowserParams,
     GetProfileCookiesParams,
     GetProfileUaParams,
@@ -133,8 +134,9 @@ export const browserHandlers = {
         throw new Error(response.data.msg);
     },
 
-    async getOpenedBrowser() {
-        const response = await getApiClient().get(`${getLocalApiBase()}${API_ENDPOINTS.GET_OPENED_BROWSER}`);
+    async getOpenedBrowser(params: GetOpenedBrowserParams = {}) {
+        const query = buildQueryParamsFor('get-opened-browser', params);
+        const response = await getApiClient().get(`${getLocalApiBase()}${API_ENDPOINTS.GET_OPENED_BROWSER}`, { params: query });
 
         if (response.data.code === 0) {
             return JSON.stringify(response.data.data, null, 2);

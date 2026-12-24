@@ -221,6 +221,18 @@ const createProxyItemSchema = z.object({
     ipchecker: z.enum(['ip2location', 'ipapi', 'ipfoxy']).optional().describe('IP checker.')
 }).strict();
 
+const browserOpenModeSchema = z.enum(['local', 'cloud']).optional().describe(
+    'Defaults to local. Set cloud on every cloud operation. Requires a compatible client.'
+);
+const singleProfileIdentifier = z.string().regex(/^[^,]*$/, 'Specify a single profile').optional();
+
+function hasValidCloudIdentifiers(data: { open_mode?: string; profile_id?: string; profile_no?: string }) {
+    if (data.open_mode !== 'cloud') return true;
+    return [data.profile_id, data.profile_no].every(value =>
+        value === undefined || value === '' || value.split(',').every(item => item.trim().length > 0)
+    );
+}
+
 export const schemas = {
     createBrowserSchema: z.object({
         group_id: z.string()
@@ -282,16 +294,17 @@ export const schemas = {
     }).strict(),
 
     openBrowserSchema: z.object({
-        profile_no: z.string().optional().describe(
+        profile_no: singleProfileIdentifier.describe(
             'Profile serial number (environment number). At least one of profile_id or profile_no is required; if both are provided, profile_id takes priority (AdsPower API). '
         ),
-        profile_id: z.string().optional().describe(
+        profile_id: singleProfileIdentifier.describe(
             'Unique profile ID generated after creating a profile; identifies which browser to open. At least one of profile_id or profile_no is required; if both are provided, profile_id takes priority (AdsPower API). '
         ),
+        open_mode: browserOpenModeSchema,
         ip_tab: z.enum(['0', '1']).optional().describe('The ip tab of the browser, 0 is not use ip tab, 1 is use ip tab, default is 0'),
         launch_args: z.union([z.string(), z.array(z.string())]).optional().describe('The launch args of the browser, use chrome launch args, eg: ["--window-position=400,0","--blink-settings=imagesEnabled=false", "--disable-notifications"]'),
         headless: z.enum(['0', '1']).optional().describe(
-            'Headless: "0" visible window, "1" headless. If omitted, the runtime may auto-set "1" when no graphical session is detected (Linux without DISPLAY/WAYLAND, or CI). Explicit "0"/"1" is always sent as-is.'
+            'Headless: "0" visible window, "1" headless. If omitted, the local runtime may auto-set "1" when no graphical session is detected (Linux without DISPLAY/WAYLAND, or CI). Explicit "0"/"1" is always sent as-is.'
         ),
         last_opened_tabs: z.enum(['0', '1']).optional().describe('Whether to restore the last opened tabs.'),
         proxy_detection: z.enum(['0', '1']).optional().describe('Whether to enable proxy detection.'),
@@ -302,14 +315,15 @@ export const schemas = {
         device_scale: z.string().optional().describe('Device scale factor passed to browser-profile/start.'),
     }).strict().refine(data => data.profile_id || data.profile_no, {
         message: "Either profile_id or profile_no must be provided"
-    }),
+    }).refine(hasValidCloudIdentifiers, 'Cloud profile identifiers cannot contain only whitespace'),
 
     closeBrowserSchema: z.object({
-        profile_id: z.string().optional().describe('The profile id of the browser to stop, either profile_id or profile_no must be provided'),
-        profile_no: z.string().optional().describe('The profile number of the browser to stop, priority will be given to profile_id when profile_id is filled')
+        profile_id: singleProfileIdentifier.describe('The profile id of the browser to stop, either profile_id or profile_no must be provided'),
+        profile_no: singleProfileIdentifier.describe('The profile number of the browser to stop, priority will be given to profile_id when profile_id is filled'),
+        open_mode: browserOpenModeSchema,
     }).strict().refine(data => data.profile_id || data.profile_no, {
         message: "Either profile_id or profile_no must be provided"
-    }),
+    }).refine(hasValidCloudIdentifiers, 'Cloud profile identifiers cannot contain only whitespace'),
 
     deleteBrowserSchema: z.object({
         profile_id: z.array(z.string()).describe('The profile ids of the browsers to delete, it is required when you want to delete the browser')
@@ -349,6 +363,12 @@ export const schemas = {
             .describe('Profile name keyword to search for'),
         name_filter: z.enum(['include', 'exclude']).optional()
             .describe('Name matching mode: "include" (default) matches profiles containing the name keyword, "exclude" matches profiles not containing the name keyword')
+    }).strict(),
+
+    getOpenedBrowserSchema: z.object({
+        type: z.enum(['local', 'cloud', 'all']).optional().describe(
+            'Defaults to local. Use cloud for cloud sessions or all for both locations. Cloud and all require a compatible client.'
+        ),
     }).strict(),
 
     moveBrowserSchema: z.object({
@@ -468,10 +488,16 @@ export const schemas = {
     }).strict(),
 
     getBrowserActiveSchema: z.object({
-        profile_id: z.string().optional().describe('The profile id, either profile_id or profile_no must be provided'),
-        profile_no: z.string().optional().describe('The profile number, priority will be given to profile_id when profile_id is filled')
+        profile_id: z.string().optional().describe('The profile id, either profile_id or profile_no must be provided. Cloud queries also accept comma-separated IDs.'),
+        profile_no: z.string().optional().describe('The profile number, priority will be given to profile_id when profile_id is filled. Cloud queries also accept comma-separated numbers.'),
+        open_mode: browserOpenModeSchema,
     }).strict().refine(data => data.profile_id || data.profile_no, {
         message: "Either profile_id or profile_no must be provided"
+    }).refine(data => {
+        if (data.open_mode === 'cloud') return hasValidCloudIdentifiers(data);
+        return ![data.profile_id, data.profile_no].some(value => value?.includes(','));
+    }, {
+        message: 'Use one profile locally or comma-separated, non-empty identifiers in cloud mode'
     }),
 
     getCloudActiveSchema: z.object({

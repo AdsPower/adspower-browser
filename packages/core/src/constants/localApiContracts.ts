@@ -77,6 +77,7 @@ export const LOCAL_API_CONTRACTS: Record<ContractCommand, LocalApiContract> = {
         params: {
             profile_id: { apiName: 'profile_id', location: 'body' },
             profile_no: { apiName: 'profile_no', location: 'body' },
+            open_mode: { apiName: 'open_mode', location: 'body' },
             ip_tab: { apiName: 'ip_tab', location: 'body' },
             launch_args: { apiName: 'launch_args', location: 'body' },
             headless: { apiName: 'headless', location: 'body' },
@@ -95,6 +96,7 @@ export const LOCAL_API_CONTRACTS: Record<ContractCommand, LocalApiContract> = {
         params: {
             profile_id: { apiName: 'profile_id', location: 'body' },
             profile_no: { apiName: 'profile_no', location: 'body' },
+            open_mode: { apiName: 'open_mode', location: 'body' },
         },
     },
     'create-browser': {
@@ -201,7 +203,9 @@ export const LOCAL_API_CONTRACTS: Record<ContractCommand, LocalApiContract> = {
     'get-opened-browser': {
         method: 'GET',
         path: '/api/v1/browser/local-active',
-        params: {},
+        params: {
+            type: { apiName: 'type', location: 'query' },
+        },
     },
     'move-browser': {
         method: 'POST',
@@ -264,6 +268,7 @@ export const LOCAL_API_CONTRACTS: Record<ContractCommand, LocalApiContract> = {
         params: {
             profile_id: { apiName: 'profile_id', location: 'query' },
             profile_no: { apiName: 'profile_no', location: 'query' },
+            open_mode: { apiName: 'open_mode', location: 'query' },
         },
     },
     'get-cloud-active': {

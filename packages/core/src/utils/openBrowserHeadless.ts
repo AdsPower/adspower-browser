@@ -17,7 +17,7 @@ function linuxLooksHeadless(env: NodeJS.ProcessEnv): boolean {
 }
 
 /**
- * 当且仅当 params 未显式携带 headless 时，按运行环境推断是否应使用 headless。
+ * 仅当启动本地浏览器且 params 未显式携带 headless 时，按运行环境推断是否应使用 headless。
  * 显式 headless 永远保留用户值（见设计 spec）。
  */
 export function resolveOpenBrowserHeadless(
@@ -25,7 +25,7 @@ export function resolveOpenBrowserHeadless(
     env: NodeJS.ProcessEnv,
     platform: NodeJS.Platform
 ): ResolveOpenBrowserHeadlessResult {
-    if (params.headless !== undefined) {
+    if (params.open_mode === 'cloud' || params.headless !== undefined) {
         return { params: { ...params }, didAutoSetHeadless: false };
     }
 

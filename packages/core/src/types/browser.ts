@@ -9,6 +9,7 @@ export type DeleteBrowserParams = z.infer<typeof schemas.deleteBrowserSchema>;
 export type GetRecycleBinListParams = z.infer<typeof schemas.getRecycleBinListSchema>;
 export type RestoreRecycleBinParams = z.infer<typeof schemas.restoreRecycleBinSchema>;
 export type GetBrowserListParams = z.infer<typeof schemas.getBrowserListSchema>;
+export type GetOpenedBrowserParams = z.infer<typeof schemas.getOpenedBrowserSchema>;
 export type MoveBrowserParams = z.infer<typeof schemas.moveBrowserSchema>;
 export type GetProfileCookiesParams = z.infer<typeof schemas.getProfileCookiesSchema>;
 export type GetProfileUaParams = z.infer<typeof schemas.getProfileUaSchema>;

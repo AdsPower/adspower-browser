@@ -327,6 +327,121 @@ describe('Zod schemas accept Postman-style external keys', () => {
 
 });
 
+describe('browser open mode', () => {
+    it.each([undefined, 'local', 'cloud', 'all'])('requests the opened browser list once for type %s', async type => {
+        const filter = type ? { type } : {};
+        const local = { user_id: 'abc123' };
+        const cloud = { user_id: 'abc123', type: 'cloud', session_id: 's001' };
+        const list = type === 'all' ? [{ ...local, type: 'local' }, cloud] : [type === 'cloud' ? cloud : local];
+        const get = vi.fn().mockResolvedValue({ data: { code: 0, data: { list } } });
+        vi.spyOn(apiModule, 'getApiClient').mockReturnValue({ get } as any);
+        const output = await browserHandlers.getOpenedBrowser(schemas.getOpenedBrowserSchema.parse(filter));
+        expect(get).toHaveBeenCalledTimes(1);
+        expect(get).toHaveBeenCalledWith(`${apiModule.getLocalApiBase()}/api/v1/browser/local-active`, {
+            params: expect.any(URLSearchParams),
+        });
+        expect(Object.fromEntries(get.mock.calls[0][1].params)).toEqual(filter);
+        expect(JSON.parse(output)).toEqual({ list });
+    });
+
+    it.each([schemas.openBrowserSchema, schemas.getBrowserActiveSchema, schemas.closeBrowserSchema])(
+        'accepts only local and cloud and preserves an omitted mode (%#)', (schema) => {
+            const profile = { profile_no: '00123' };
+            expect(schema.parse(profile)).toEqual(profile);
+            const local = { profile_id: 'abc123', profile_no: '' };
+            expect(schema.parse(local)).toEqual(local);
+            for (const open_mode of ['local', 'cloud']) {
+                expect(schema.parse({ ...profile, open_mode })).toEqual({ ...profile, open_mode });
+            }
+            expect(schema.safeParse({ ...profile, open_mode: 'remote' }).success).toBe(false);
+            expect(schema.safeParse({ ...profile, open_mode: 'all' }).success).toBe(false);
+        },
+    );
+
+    it.each([
+        { profile_id: 'abc123', profile_no: '' },
+        { profile_id: '', profile_no: '00123' },
+        { profile_id: 'abc123', profile_no: '00123' },
+    ])('preserves cloud profile identifiers when at least one is provided: %j', profile => {
+        const args = { ...profile, open_mode: 'cloud' };
+        expect(buildRequestBodyFor('open-browser', schemas.openBrowserSchema.parse(args))).toEqual(args);
+        expect(buildRequestBodyFor('close-browser', schemas.closeBrowserSchema.parse(args))).toEqual(args);
+        const query = buildQueryParamsFor('get-browser-active', schemas.getBrowserActiveSchema.parse(args));
+        expect(Object.fromEntries(query)).toEqual(args);
+    });
+
+    it.each([schemas.openBrowserSchema, schemas.getBrowserActiveSchema, schemas.closeBrowserSchema])(
+        'rejects missing or whitespace-only cloud identifiers without changing local validation (%#)', schema => {
+            for (const profile of [
+                {},
+                { profile_id: '', profile_no: '' },
+                { profile_id: ' ' },
+                { profile_no: '\t' },
+                { profile_id: ' ', profile_no: '00123' },
+                { profile_id: 'abc123', profile_no: ' ' },
+            ]) {
+                expect(schema.safeParse({ ...profile, open_mode: 'cloud' }).success).toBe(false);
+            }
+            for (const profile of [{ profile_id: ' ' }, { profile_no: '\t', open_mode: 'local' }]) {
+                expect(schema.parse(profile)).toEqual(profile);
+            }
+        },
+    );
+
+    it.each([
+        { profile_id: 'abc123,def456' },
+        { profile_no: '00123,00456' },
+        { profile_id: 'abc123,def456', profile_no: '' },
+        { profile_id: '', profile_no: '00123,00456' },
+    ])(
+        'sends comma-separated values in one query parameter only in cloud mode: %j', async (profile) => {
+            const data = { list: [{ session_status: 'running' }, { session_status: 'not_found' }] };
+            const get = vi.fn().mockResolvedValue({ data: { code: 0, data } });
+            vi.spyOn(apiModule, 'getApiClient').mockReturnValue({ get } as any);
+            const args = { ...profile, open_mode: 'cloud' };
+            const output = await browserHandlers.getBrowserActive(schemas.getBrowserActiveSchema.parse(args));
+            expect(get).toHaveBeenCalledTimes(1);
+            expect(get).toHaveBeenCalledWith(`${apiModule.getLocalApiBase()}/api/v2/browser-profile/active`, {
+                params: expect.any(URLSearchParams),
+            });
+            expect(Object.fromEntries(get.mock.calls[0][1].params)).toEqual(args);
+            expect(JSON.parse(output)).toEqual(data);
+            expect(schemas.getBrowserActiveSchema.safeParse(profile).success).toBe(false);
+            expect(schemas.getBrowserActiveSchema.safeParse({ ...profile, open_mode: 'local' }).success).toBe(false);
+            expect(schemas.openBrowserSchema.safeParse(args).success).toBe(false);
+            expect(schemas.closeBrowserSchema.safeParse(args).success).toBe(false);
+        },
+    );
+
+    it.each([' ', ',', 'abc123,', ',abc123', 'abc123,,def456', 'abc123, ,def456'])(
+        'rejects empty items in cloud queries: %s', value => {
+            for (const field of ['profile_id', 'profile_no']) {
+                const args = { [field]: value, open_mode: 'cloud' };
+                expect(schemas.getBrowserActiveSchema.safeParse(args).success).toBe(false);
+                const both = { profile_id: 'abc123', profile_no: '00123', ...args };
+                expect(schemas.getBrowserActiveSchema.safeParse(both).success).toBe(false);
+            }
+        }
+    );
+
+    it('keeps the legacy cross-device schema and local stop-all contract', () => {
+        expect(schemas.getCloudActiveSchema.parse({ user_ids: 'abc123', extra: true })).toEqual({ user_ids: 'abc123' });
+        expect(schemas.closeAllProfilesSchema.safeParse({ open_mode: 'cloud' }).success).toBe(false);
+    });
+
+    it('closes the current cloud session by profile in one request and preserves the client result', async () => {
+        const data = { session_id: 's001', status: 'stopping', usage: { status: 'pending', duration_seconds: null } };
+        const post = vi.fn().mockResolvedValue({ data: { code: 0, data } });
+        vi.spyOn(apiModule, 'getApiClient').mockReturnValue({ post } as any);
+        const args = { profile_no: '00123', open_mode: 'cloud' } as const;
+        const output = await browserHandlers.closeBrowser(args);
+        expect(post).toHaveBeenCalledTimes(1);
+        expect(post).toHaveBeenCalledWith(`${apiModule.getLocalApiBase()}/api/v2/browser-profile/stop`, args);
+        expect(JSON.parse(output)).toEqual(data);
+        expect(schemas.closeBrowserSchema.safeParse({ ...args, session_id: 's001' }).success).toBe(false);
+    });
+});
+
 describe('shared contract metadata and serializers', () => {
     it('maps open-browser to the documented v2 body contract', () => {
         const parsed = schemas.openBrowserSchema.parse({
