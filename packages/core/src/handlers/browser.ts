@@ -173,10 +173,12 @@ export const browserHandlers = {
 
     async closeAllProfiles(_params: CloseAllProfilesParams) {
         const response = await getApiClient().post(`${getLocalApiBase()}${API_ENDPOINTS.CLOSE_ALL_PROFILES}`, {});
-        if (response.data.data.code === 0) {
-            return JSON.stringify(response.data.data, null, 2);
+        // A rejected request (e.g. API key mismatch) returns { code, msg } without the nested data object.
+        const result = response.data.data?.code === undefined ? response.data : response.data.data;
+        if (result.code === 0) {
+            return JSON.stringify(result, null, 2);
         }
-        throw new Error(response.data.data.msg);
+        throw new Error(result.msg);
     },
 
     async newFingerprint(params: NewFingerprintParams) {
