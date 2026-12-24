@@ -97,6 +97,10 @@ function installZod4ToolHandlers(server: McpServer, tools: Zod4Tool[]) {
         if (!tool) {
             throw new McpError(ErrorCode.InvalidParams, `Tool ${request.params.name} not found`);
         }
+        // The cross-device schema ignores extra fields. Never silently discard a cloud mode request.
+        if (tool.name === 'get-cloud-active' && request.params.arguments?.open_mode !== undefined) {
+            throw new McpError(ErrorCode.InvalidParams, 'get-cloud-active does not accept open_mode. Use get-browser-active instead.');
+        }
 
         const parseResult = await tool.schema.safeParseAsync(request.params.arguments ?? {});
         if (!parseResult.success) {
@@ -145,7 +149,7 @@ export function registerTools(server: McpServer) {
     apiTool('get-browser-list', buildMcpToolDescription('get-browser-list', 'Get the list of browsers'), schemas.getBrowserListSchema,
         wrapHandler(browserHandlers.getBrowserList));
 
-    apiTool('get-opened-browser', buildMcpToolDescription('get-opened-browser', 'Get the list of opened browsers'), schemas.emptySchema,
+    apiTool('get-opened-browser', buildMcpToolDescription('get-opened-browser', 'Get the list of opened browsers'), schemas.getOpenedBrowserSchema,
         wrapHandler(browserHandlers.getOpenedBrowser));
 
     apiTool('move-browser', buildMcpToolDescription('move-browser', 'Move browsers to a group'), schemas.moveBrowserSchema,

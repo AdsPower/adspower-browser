@@ -466,14 +466,20 @@ export async function caseQueryCheckStatusFilterBlocked(): Promise<CaseRunResult
     return blocked('no_optional_filter_params_declared');
 }
 
-export async function caseQueryGetOpenedBrowserBasic(): Promise<CaseRunResult> {
-    return runSimpleCase('query.get-opened-browser.basic', (client) =>
-        client.callTool('get-opened-browser', {}),
-    );
+function openedBrowserListResult(text: string): CaseRunResult {
+    const data = extractJsonPayloadFromToolText(text);
+    const list = maybeObject(data) && Array.isArray(data.list) ? data.list : null;
+    return { passed: list !== null, details: [`opened_count=${list?.length ?? 'missing'}`] };
 }
 
-export async function caseQueryGetOpenedBrowserFilterBlocked(): Promise<CaseRunResult> {
-    return blocked('no_optional_filter_params_declared');
+export async function caseQueryGetOpenedBrowserBasic(): Promise<CaseRunResult> {
+    return runSimpleCase('query.get-opened-browser.basic', client =>
+        client.callTool('get-opened-browser', {}), openedBrowserListResult);
+}
+
+export async function caseQueryGetOpenedBrowserByType(): Promise<CaseRunResult> {
+    return runSimpleCase('query.get-opened-browser.by-type', client =>
+        client.callTool('get-opened-browser', { type: 'local' }), openedBrowserListResult);
 }
 
 export const queryCases: Record<string, () => Promise<CaseRunResult>> = {
@@ -496,7 +502,7 @@ export const queryCases: Record<string, () => Promise<CaseRunResult>> = {
     'query.check-status.basic': caseQueryCheckStatusBasic,
     'query.check-status.filter-blocked': caseQueryCheckStatusFilterBlocked,
     'query.get-opened-browser.basic': caseQueryGetOpenedBrowserBasic,
-    'query.get-opened-browser.filter-blocked': caseQueryGetOpenedBrowserFilterBlocked,
+    'query.get-opened-browser.by-type': caseQueryGetOpenedBrowserByType,
 };
 
 export const __queryCaseInternals = {

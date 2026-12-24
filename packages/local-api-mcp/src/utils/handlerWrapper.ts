@@ -1,6 +1,6 @@
 import { connectionError } from './connection.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-import { browserBase } from '@adspower/local-api-core';
+import { browserBase, browserHandlers } from '@adspower/local-api-core';
 
 export function wrapHandler(handler: Function) {
     return async (params: any): Promise<CallToolResult> => {
@@ -21,6 +21,10 @@ export function wrapHandler(handler: Function) {
             const failure = connectionError(error);
             if (failure) return failure;
             let errorMessage = error instanceof Error ? error.message : String(error);
+            const listsCloud = handler === browserHandlers.getOpenedBrowser && (params?.type === 'cloud' || params?.type === 'all');
+            if (params?.open_mode === 'cloud' || listsCloud) {
+                return { isError: true, content: [{ type: 'text', text: errorMessage }] };
+            }
             const lowerErrorMessage = errorMessage.toLowerCase();
             if (
                 errorMessage.includes("Target page, context or browser has been closed") ||

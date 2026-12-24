@@ -32,7 +32,7 @@ export const toolNameToSchemaKey: Record<string, keyof typeof schemas> = {
     'get-recycle-bin-list': 'getRecycleBinListSchema',
     'restore-recycle-bin': 'restoreRecycleBinSchema',
     'get-browser-list': 'getBrowserListSchema',
-    'get-opened-browser': 'emptySchema',
+    'get-opened-browser': 'getOpenedBrowserSchema',
     'move-browser': 'moveBrowserSchema',
     'get-profile-cookies': 'getProfileCookiesSchema',
     'get-profile-ua': 'getProfileUaSchema',

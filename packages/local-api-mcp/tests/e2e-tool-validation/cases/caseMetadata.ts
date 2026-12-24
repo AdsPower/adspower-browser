@@ -247,10 +247,7 @@ export const caseMetadata: Record<string, CaseMetadata> = {
     'query.check-status.basic': { tool: 'check-status', optionalParamsOnSuccess: [] },
     'query.check-status.filter-blocked': { tool: 'check-status', optionalParamsOnSuccess: [] },
     'query.get-opened-browser.basic': { tool: 'get-opened-browser', optionalParamsOnSuccess: [] },
-    'query.get-opened-browser.filter-blocked': {
-        tool: 'get-opened-browser',
-        optionalParamsOnSuccess: [],
-    },
+    'query.get-opened-browser.by-type': { tool: 'get-opened-browser', optionalParamsOnSuccess: ['type'] },
 };
 
 for (const tool of [...rpaLocalTools, ...rpaRemoteTools]) {

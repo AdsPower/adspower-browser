@@ -1,18 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { proxyHandlers } from '@adspower/local-api-core';
+import { browserHandlers, proxyHandlers } from '@adspower/local-api-core';
 import { registerTools } from '../src/utils/toolRegister.js';
 
 type RegisteredTool = {
     description: string;
     inputSchema: Record<string, unknown>;
-    handler: unknown;
+    handler: (args: Record<string, unknown>) => Promise<unknown>;
 };
 
 function captureRegisteredTools(): Record<string, RegisteredTool> {
     const registered: Record<string, RegisteredTool> = {};
     const fakeServer = {
-        tool(name: string, description: string, inputSchema: Record<string, unknown>, handler: unknown) {
+        tool(name: string, description: string, inputSchema: Record<string, unknown>, handler: RegisteredTool['handler']) {
             registered[name] = { description, inputSchema, handler };
         }
     };
@@ -27,21 +27,22 @@ afterEach(() => {
 
 const localApiToolExpectations: Array<{ tool: string; mustInclude: string[] }> = [
     { tool: 'get-dynamic-proxy-traffic', mustInclude: ['start_date', 'end_date'] },
-    { tool: 'open-browser', mustInclude: ['profile_id', 'profile_no'] },
-    { tool: 'close-browser', mustInclude: ['profile_id', 'profile_no'] },
+    { tool: 'open-browser', mustInclude: ['profile_id', 'profile_no', 'open_mode'] },
+    { tool: 'close-browser', mustInclude: ['profile_id', 'profile_no', 'open_mode'] },
     { tool: 'create-browser', mustInclude: ['group_id', 'category_id'] },
     { tool: 'update-browser', mustInclude: ['profile_id', 'launch_args'] },
     { tool: 'delete-browser', mustInclude: ['profile_id'] },
     { tool: 'get-recycle-bin-list', mustInclude: ['page', 'limit'] },
     { tool: 'restore-recycle-bin', mustInclude: ['profile_id', 'profile_no', 'group_id'] },
     { tool: 'get-browser-list', mustInclude: ['group_id', 'profile_id', 'profile_no', 'sort_type', 'sort_order'] },
+    { tool: 'get-opened-browser', mustInclude: ['type'] },
     { tool: 'move-browser', mustInclude: ['user_ids', 'group_id'] },
     { tool: 'get-profile-cookies', mustInclude: ['profile_id'] },
     { tool: 'get-profile-ua', mustInclude: ['profile_id'] },
     { tool: 'new-fingerprint', mustInclude: ['profile_id'] },
     { tool: 'delete-cache-v2', mustInclude: ['profile_id', 'type'] },
     { tool: 'share-profile', mustInclude: ['profile_id', 'receiver', 'share_type'] },
-    { tool: 'get-browser-active', mustInclude: ['profile_id'] },
+    { tool: 'get-browser-active', mustInclude: ['profile_id', 'profile_no', 'open_mode'] },
     { tool: 'get-cloud-active', mustInclude: ['user_ids'] },
     { tool: 'create-group', mustInclude: ['group_name'] },
     { tool: 'update-group', mustInclude: ['group_id', 'group_name'] },
@@ -66,6 +67,26 @@ describe('registerTools wires MCP input schemas with Postman external keys', () 
         expect(registered['open-browser']?.handler).toBeTypeOf('function');
         expect(registered['get-application-list']?.handler).toBeTypeOf('function');
         expect(registered['update-proxy']?.handler).toBeTypeOf('function');
+    });
+
+    it('reports cloud errors without suggesting local recovery', async () => {
+        const message = 'Cloud session not found';
+        vi.spyOn(browserHandlers, 'closeBrowser').mockRejectedValue(new Error(message));
+        const close = captureRegisteredTools()['close-browser'].handler;
+        const result = await close({ profile_id: 'abc123', open_mode: 'cloud' });
+        expect(result).toEqual({ isError: true, content: [{ type: 'text', text: message }] });
+    });
+
+    it.each([
+        { args: {}, isError: undefined },
+        { args: { type: 'local' }, isError: undefined },
+        { args: { type: 'cloud' }, isError: true },
+        { args: { type: 'all' }, isError: true },
+    ])('preserves local listing errors and flags cloud failures for $args', async ({ args, isError }) => {
+        const message = 'Listing failed';
+        vi.spyOn(browserHandlers, 'getOpenedBrowser').mockRejectedValue(new Error(message));
+        const list = captureRegisteredTools()['get-opened-browser'].handler;
+        expect(await list(args)).toEqual({ isError, content: [{ type: 'text', text: message }] });
     });
 
     it('registers all six Local API v2 member tools', () => {
@@ -104,6 +125,10 @@ describe('registerTools wires MCP input schemas with Postman external keys', () 
         const openBrowser = listTools.tools.find((tool: any) => tool.name === 'open-browser');
 
         expect(openBrowser.inputSchema.properties).toHaveProperty('profile_id');
+        const opened = listTools.tools.find((tool: any) => tool.name === 'get-opened-browser');
+        expect(opened.inputSchema.properties.type.enum).toEqual(['local', 'cloud', 'all']);
+        expect(opened.inputSchema.required ?? []).not.toContain('type');
+        expect(opened.inputSchema.properties).not.toHaveProperty('open_mode');
         const memberToolNames = listTools.tools.map((tool: { name: string }) => tool.name);
         expect(memberToolNames).toEqual(expect.arrayContaining([
             'create-member',
@@ -125,6 +150,18 @@ describe('registerTools wires MCP input schemas with Postman external keys', () 
                 params: { name: 'open-browser', arguments: {} },
             }, {})
         ).rejects.toThrow(/Either profile_id or profile_no must be provided/);
+        await expect(
+            handlers.get('tools/call')?.({
+                method: 'tools/call',
+                params: { name: 'get-opened-browser', arguments: { open_mode: 'cloud' } },
+            }, {})
+        ).rejects.toThrow(/Invalid arguments/);
+        await expect(
+            handlers.get('tools/call')?.({
+                method: 'tools/call',
+                params: { name: 'get-cloud-active', arguments: { user_ids: 'abc123', open_mode: 'cloud' } },
+            }, {})
+        ).rejects.toThrow(/open_mode/);
     });
 
     it('describes get-application-list via buildMcpToolDescription (intent + Triggers)', () => {

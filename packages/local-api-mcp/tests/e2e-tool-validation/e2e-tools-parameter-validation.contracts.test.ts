@@ -1050,7 +1050,7 @@ describe.skipIf(!isE2ERealApiEnabled())('E2E 真实 Local API', () => {
         'query.check-status.basic',
         'query.check-status.filter-blocked',
         'query.get-opened-browser.basic',
-        'query.get-opened-browser.filter-blocked',
+        'query.get-opened-browser.by-type',
     ] as const;
 
     it.each(queryCaseIds)(
