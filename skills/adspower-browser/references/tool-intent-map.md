@@ -4,15 +4,15 @@
 
 | Tool | Intent (EN) | Intent (ZH) | Triggers (EN) | Triggers (ZH) |
 |------|-------------|-------------|---------------|---------------|
-| `open-browser` | Start an existing AdsPower browser profile (launch the profile browser). | 启动已存在的 AdsPower 浏览器环境（用户常称环境、配置文件、profile）。 | open browser, launch profile, start environment, open AdsPower, open config profile | 打开浏览器,启动环境,打开配置,打开配置文件,打开profile,拉起AdsPower,启动指纹浏览器 |
-| `close-browser` | Stop a running AdsPower browser profile. | 关闭正在运行的浏览器环境 / profile。 | close browser, stop profile, shutdown environment, kill browser | 关闭浏览器,停止环境,关掉profile,结束浏览器,退出指纹环境 |
+| `open-browser` | Start an existing AdsPower browser profile (launch the profile browser). Use open_mode="cloud" for a cloud browser. | 启动已存在的 AdsPower 浏览器环境（用户常称环境、配置文件、profile）。 | open browser, launch profile, start environment, open AdsPower, open config profile | 打开浏览器,启动环境,打开配置,打开配置文件,打开profile,拉起AdsPower,启动指纹浏览器,打开云浏览器 |
+| `close-browser` | Stop a running AdsPower browser profile. Use open_mode="cloud" to close its current cloud session. | 关闭正在运行的浏览器环境 / profile。 | close browser, stop profile, shutdown environment, kill browser | 关闭浏览器,停止环境,关掉profile,结束浏览器,退出指纹环境,关闭云浏览器 |
 | `create-browser` | Create a new AdsPower browser profile (account). | 新建浏览器环境 / 账号 profile。 | create profile, new browser, add account, spin up profile | 新建环境,创建profile,添加浏览器,新开指纹,创建账号 |
 | `update-browser` | Update fields of an existing browser profile. | 更新已有 profile 的配置（备注、代理、指纹等）。 | edit profile, change settings, modify browser, update fingerprint | 修改配置,更新profile,改代理,改指纹,编辑环境 |
 | `delete-browser` | Delete one or more browser profiles permanently. | 永久删除一个或多个浏览器 profile。 | remove profile, delete account, trash browser | 删除环境,移除profile,删掉浏览器账号 |
 | `get-recycle-bin-list` | List browser profiles in the recycle bin from the last 30 days. | 查询近 30 天回收站中的浏览器环境。 | recycle bin, deleted profiles, trash list, recently deleted | 回收站,已删除环境,最近删除,垃圾桶列表 |
 | `restore-recycle-bin` | Restore one or more deleted browser profiles from the recycle bin into a target group. | 把回收站里的一个或多个环境恢复到指定分组。 | restore profile, recover deleted browser, undelete environment | 恢复环境,还原回收站,找回已删除环境 |
 | `get-browser-list` | List or search browser profiles (pagination, filters). | 分页/条件查询浏览器 profile 列表。 | list profiles, search browsers, query accounts, show all profiles | 列表,查询环境,搜索profile,列出所有浏览器 |
-| `get-opened-browser` | List browser profiles currently open on this device. | 查看本机当前已打开的浏览器 profile。 | opened browsers, running profiles, active local sessions | 已打开,正在运行,当前会话,本地活跃 |
+| `get-opened-browser` | List browser profiles currently open on this device by default. Use type="cloud" for cloud sessions or type="all" for both. | 默认查看本机当前已打开的浏览器 profile，可选云端或全部。 | opened browsers, running profiles, active local sessions | 已打开,正在运行,当前会话,本地活跃,已打开的云浏览器 |
 | `move-browser` | Move profiles to another group (regroup). | 将 profile 移动到指定分组。 | move to group, regroup profiles, change group | 移动分组,换组,归类到组 |
 | `get-profile-cookies` | Read cookies for one profile. | 读取单个 profile 的 Cookie。 | get cookies, export cookies, read cookie jar | 导出Cookie,查看Cookie,读取站点Cookie |
 | `get-profile-ua` | Get User-Agent strings for up to 10 profiles. | 批量查询最多 10 个 profile 的 UA。 | user agent, UA string, browser UA | UA,用户代理,浏览器标识 |
@@ -20,8 +20,8 @@
 | `new-fingerprint` | Generate a new fingerprint for up to 10 profiles. | 为最多 10 个 profile 重新生成指纹。 | refresh fingerprint, regenerate fp, new device identity | 刷新指纹,重新指纹,换设备指纹 |
 | `delete-cache-v2` | Clear selected local cache types for profiles. | 按类型清理 profile 本地缓存。 | clear cache, wipe storage, delete history cache | 清缓存,删历史,清理本地数据 |
 | `share-profile` | Share profiles to another AdsPower account. | 将 profile 分享给其他 AdsPower 账号。 | share account, transfer profile, send browser to user | 分享环境,转让profile,发给同事 |
-| `get-browser-active` | Get active status/details for one profile. | 查询单个 profile 的活跃/运行信息。 | is profile running, active status, browser state | 是否在线,活跃状态,运行信息 |
-| `get-cloud-active` | Query cloud-side active status for many profile IDs. | 按 user_ids 批量查询云端活跃状态。 | cloud status, remote active, team multi device caveat | 云端状态,远程是否打开,多设备模式限制 |
+| `get-browser-active` | Get active status/details for one profile. With open_mode="cloud", query one or more cloud sessions. | 查询单个 profile 的活跃/运行信息。云浏览器支持批量查询。 | is profile running, active status, browser state | 是否在线,活跃状态,运行信息,云浏览器状态 |
+| `get-cloud-active` | Check cross-device profile usage by user_ids. Multi-device mode can hide active profiles. | 按 user_ids 查询环境的跨设备使用情况。 | cross-device usage, who has a profile open, multi-device mode | 跨设备使用,谁打开了环境,多设备模式限制 |
 | `create-group` | Create a browser profile group. | 新建浏览器分组。 | new group, add folder for profiles | 新建分组,创建组,环境分组 |
 | `update-group` | Rename or update a group. | 重命名或更新分组信息。 | rename group, edit group | 改组名,更新分组 |
 | `get-group-list` | List groups with optional name search. | 分页查询分组列表，可按名称搜索。 | list groups, search group name | 分组列表,查组名 |

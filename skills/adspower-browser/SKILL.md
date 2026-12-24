@@ -1,6 +1,6 @@
 ---
 name: adspower-browser
-description: "AdsPower profile operation via adspower-browser CLI. open/launch/start browser or profile, environment, config profile, AdsPower; create/update/delete/list profiles; groups, tags, proxies, dynamic proxy traffic; kernel download/list; client patch; API check-status; RPA automation. User phrases like open environment or map to commands such as open-browser."
+description: "AdsPower profile operation via adspower-browser CLI. open/launch/start local or cloud browser or profile, environment, config profile, AdsPower; create/update/delete/list profiles; groups, tags, proxies, dynamic proxy traffic; kernel download/list; client patch; API check-status; RPA automation. User phrases like open environment or map to commands such as open-browser."
 ---
 
 # AdsPower Local API with adspower-browser
@@ -97,9 +97,12 @@ ads status                            # Get the status of the adspower runtime
 
 ### Browser profile – open/close
 
+Open, check, and close default to local. For [cloud sessions](references/browser-profile-management.md), set `open_mode` to `cloud` on every call and replace `abc123` with the profile ID. Never retry a cloud request locally.
+
 ```bash
 ads open-browser <profile_id>                    # Or JSON: profile_id, profile_no?, ip_tab?, launch_args?, headless?, last_opened_tabs?, proxy_detection?, password_filling?, password_saving?, cdp_mask?, delete_cache?, device_scale?
 ads close-browser <profile_id>                   # Or JSON: profile_id? | profile_no? (one required)
+ads open-browser '{"profile_id":"abc123","open_mode":"cloud"}'
 ```
 
 ### Browser profile – create/update/delete/list
@@ -111,7 +114,7 @@ ads delete-browser '{"profile_id":["..."]}'     # profile_id required
 ads get-recycle-bin-list '{}'                   # page?, limit? (1-100). Omit either to use the Local API backend default. Last 30 days only
 ads restore-recycle-bin '{"profile_id":["id1","id2"],"group_id":"123"}'  # profile_id[] or profile_no[], group_id required
 ads get-browser-list '{}'                       # CLI defaults to page=1,limit=200 (Local API itself returns only 1). Or group_id?, limit?, page?, profile_id[]?, profile_no[]?, sort_type?, sort_order?, tag_ids?, tags_filter?, name?, name_filter?
-ads get-opened-browser                          # No params
+ads get-opened-browser                          # Optional type is local (default), cloud, or all
 ```
 
 **Listing all environments:** `get-browser-list` returns `total_count` / `total_pages`. The CLI sends `page=1,limit=200` by default, so one call covers up to 200 profiles. If `total_pages > 1`, keep calling with the same filters and `page + 1` until every page is collected. For "operate on all environments in a group" tasks, gather all pages first, then act on every returned `profile_id` — never just the first.
@@ -122,12 +125,12 @@ ads get-opened-browser                          # No params
 ads move-browser '{"group_id":"1","user_ids":["..."]}'   # group_id + user_ids required
 ads get-profile-cookies <profile_id>             # Or JSON: profile_id? | profile_no?
 ads get-profile-ua <profile_id>                  # Or JSON: profile_id[]? | profile_no[]? (up to 10); numeric shorthand maps to profile_no[]
-ads close-all-profiles                          # No params
+ads close-all-profiles                          # Local browsers only. No params
 ads new-fingerprint <profile_id>                 # Or JSON: profile_id[]? | profile_no[]? (up to 10); numeric shorthand maps to profile_no[]
 ads delete-cache-v2 '{"profile_id":["..."],"type":["cookie","history"]}'  # type: local_storage|indexeddb|extension_cache|cookie|history|image_file
 ads share-profile '{"profile_id":["..."],"receiver":"email@example.com"}' # receiver required; share_type?, content?
-ads get-browser-active <profile_id>              # Or JSON: profile_id? | profile_no?
-ads get-cloud-active '{"user_ids":"id1,id2"}'    # user_ids comma-separated, max 100
+ads get-browser-active <profile_id>              # Or JSON: profile_id? | profile_no?, open_mode?
+ads get-cloud-active '{"user_ids":"id1,id2"}'    # Cross-device usage, user_ids comma-separated, max 100
 ```
 
 ### Kernel

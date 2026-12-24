@@ -1,5 +1,11 @@
 # Browser Profile Management
 
+`open-browser`, `get-browser-active`, and `close-browser` default to `open_mode: "local"`. Set `open_mode` to `cloud` on each cloud call for the same profile.
+
+- Replace `abc123` and `def456` with profile IDs from the user or `get-browser-list`. Pass the same JSON objects to MCP. The client resolves `profile_no` internally. Use strings to preserve leading zeros and JSON for numeric profile IDs.
+- Before cloud operations or combined lists, verify that both the client and your CLI or MCP server support them. Older clients may ignore the mode and act locally. `check-status` only confirms connectivity.
+- After an open or close timeout, check the profile in the same mode. Avoid automatic retries or switching to local.
+
 **open-browser** — Open the browser (environment/profile).
 
 - **profile_id** (optional): Unique profile ID, generated after creating profile.
@@ -16,9 +22,22 @@
 - **cdp_mask** (optional): `'0'` | `'1'`, default 0. Whether to mask CDP detection.
 - **device_scale** (optional): Device scale factor for the launched browser window.
 
+For cloud launches, the profile identifier and `open_mode` are sufficient. Only local launches infer `headless` from the host. Up to 10 cloud sessions can run concurrently.
+
+```bash
+ads open-browser '{"profile_id":"abc123","open_mode":"cloud"}'
+```
+
+Cloud results include `session_id`, `connect_url` for the viewer, and `ws.puppeteer` for automation. Omit signed URLs from logs and summaries. Closing the viewer leaves the session running.
+
 **close-browser** — Close the browser.
 
 - **profile_id** (optional) or **profile_no** (optional): One required. The profile to stop.
+- The client resolves the current cloud session. Omit `session_id`. A `status` of `stopped` confirms closure. For `stopping`, check `session_status` later for the same `session_id`.
+
+```bash
+ads close-browser '{"profile_id":"abc123","open_mode":"cloud"}'
+```
 
 **create-browser** — Create a browser.
 
@@ -93,7 +112,13 @@ Pagination & bulk operations:
 
 **get-opened-browser** — Get the list of opened browsers.
 
-- No parameters.
+- **type** (optional) defaults to `local` for this device. Use `cloud` for cloud sessions or `all` for both.
+- Local entries in `list` may omit `type` for local-only queries. For `all`, keep entries with the same `user_id` and different `type` values separate.
+
+```bash
+ads get-opened-browser '{"type":"cloud"}'
+ads get-opened-browser '{"type":"all"}'
+```
 
 **move-browser** — Move browsers to a group.
 
@@ -133,7 +158,17 @@ Pagination & bulk operations:
 **get-browser-active** — Get active browser profile information.
 
 - **profile_id** (optional) or **profile_no** (optional): One required.
+- Local mode checks one profile. Cloud mode also accepts comma-separated IDs or numbers in one field without empty entries.
 
-**get-cloud-active** — Query status of browser profiles by user_ids. Up to 100 per request.
+```bash
+ads get-browser-active '{"profile_id":"abc123","open_mode":"cloud"}'
+ads get-browser-active '{"profile_id":"abc123,def456","open_mode":"cloud"}'
+```
+
+- A single cloud query returns one object. `status` is `Active` while running and `Inactive` otherwise. Check `session_status` for `starting`, `running`, `stopping`, or `stopped`. The current or most recent `session_id` can be null.
+- Batch results return a `list` without `ws.puppeteer`. Check each entry. Missing or inaccessible profiles return `session_status: "not_found"`.
+
+**get-cloud-active** — Check cross-device profile usage by user_ids. Up to 100 per request.
 
 - **user_ids** (required): Comma-separated profile IDs string, max 100. Unique profile ID generated after creating profile.
+- Multi-device mode can hide usage. For cloud browser sessions, use `get-browser-active` with `open_mode: "cloud"`.

@@ -131,9 +131,14 @@ ads status                            # Get the status of the adspower runtime
 
 ### Browser profile – open/close
 
+Open, check, and close run locally by default. Set `open_mode` to `cloud` on each cloud call. Only cloud status queries accept comma-separated profile IDs or numbers. Verify client support first, since older clients may ignore cloud settings and act locally.
+
 ```bash
 ads open-browser <profile_id>                    # Or JSON: profile_id, profile_no?, ip_tab?, launch_args?, headless?, last_opened_tabs?, proxy_detection?, password_filling?, password_saving?, cdp_mask?, delete_cache?, device_scale?
 ads close-browser <profile_id>                   # Or JSON: profile_id? | profile_no? (one required)
+ads open-browser '{"profile_id":"abc123","open_mode":"cloud"}'
+ads get-browser-active '{"profile_id":"abc123,def456","open_mode":"cloud"}'
+ads close-browser '{"profile_id":"abc123","open_mode":"cloud"}'
 ```
 
 ### Browser profile – create/update/delete/list
@@ -145,7 +150,7 @@ ads delete-browser '{"profile_id":["..."]}'     # profile_id required
 ads get-recycle-bin-list '{}'                   # page?, limit? (1-100). Omit either to use the Local API backend default. Last 30 days only
 ads restore-recycle-bin '{"profile_id":["id1","id2"],"group_id":"123"}'  # profile_id[] or profile_no[], group_id required
 ads get-browser-list '{}'                       # CLI defaults to page=1,limit=200. Or group_id?, limit?, page?, profile_id[]?, profile_no[]?, sort_type?, sort_order?, tag_ids?, tags_filter?, name?, name_filter?
-ads get-opened-browser                          # No params
+ads get-opened-browser                          # Optional type is local (default), cloud, or all
 ```
 
 ### Browser profile – move/cookies/UA/fingerprint/cache/share/active
@@ -154,12 +159,12 @@ ads get-opened-browser                          # No params
 ads move-browser '{"group_id":"1","user_ids":["..."]}'   # group_id + user_ids required
 ads get-profile-cookies <profile_id>             # Or JSON: profile_id? | profile_no?
 ads get-profile-ua <profile_id>                  # Or JSON: profile_id[]? | profile_no[]? (up to 10); numeric shorthand maps to profile_no[]
-ads close-all-profiles                          # No params
+ads close-all-profiles                          # Local browsers only. No params
 ads new-fingerprint <profile_id>                 # Or JSON: profile_id[]? | profile_no[]? (up to 10); numeric shorthand maps to profile_no[]
 ads delete-cache-v2 '{"profile_id":["..."],"type":["cookie","history"]}'  # type: local_storage|indexeddb|extension_cache|cookie|history|image_file
 ads share-profile '{"profile_id":["..."],"receiver":"email@example.com"}' # receiver required; share_type?, content?
-ads get-browser-active <profile_id>              # Or JSON: profile_id? | profile_no?
-ads get-cloud-active '{"user_ids":"id1,id2"}'    # user_ids comma-separated, max 100
+ads get-browser-active <profile_id>              # Or JSON: profile_id? | profile_no?, open_mode?
+ads get-cloud-active '{"user_ids":"id1,id2"}'    # Cross-device usage, user_ids comma-separated, max 100
 ```
 
 ### Group
