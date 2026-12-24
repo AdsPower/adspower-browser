@@ -2,6 +2,7 @@ import { isClientMode } from "./clientSession";
 import { RPA_HANDLERS } from './cliRpa';
 import { updateConfig } from "@adspower/local-api-core";
 import { green } from "colors";
+import { ZodError } from "zod";
 import { HandlerFn, resolveStatelessCommandArgs, STATELESS_HANDLERS } from "./cli";
 import { restartChild } from "./core/start";
 import { hasRunning, logError, getApiKeyAndPort, logSuccess, createLoading, logInfo, sleepTime, logWarning, promptYesNo } from "./tools";
@@ -49,6 +50,12 @@ const trackKernelDownload = async (fnc: HandlerFn, args: Record<string, any>) =>
 };
 
 export const handleAction = async (params: any, options: any, command: any, fnc: HandlerFn) => {
+    const commandName = command.name();
+    const isRpaCommand = Object.prototype.hasOwnProperty.call(RPA_HANDLERS, commandName);
+    // Preserve the external Local API contract names before handing params to the core handlers.
+    const resolved = resolveStatelessCommandArgs(commandName, params);
+    const cloud = !isRpaCommand && resolved.ok && (resolved.args?.open_mode === 'cloud' ||
+        (commandName === 'get-opened-browser' && ['cloud', 'all'].includes(resolved.args?.type)));
     const isRun = await hasRunning(options);
     if (!isRun) {
         if (isClientMode()) {
@@ -56,6 +63,7 @@ export const handleAction = async (params: any, options: any, command: any, fnc:
             process.exitCode = 1;
             return;
         }
+        if (cloud) process.exitCode = 1;
         logError('[!] Adspower runtime is not running');
         const info = `[i] Please run "${green("adspower-browser start -k <apiKey>")}" to start the adspower runtime`;
         console.log(info);
@@ -64,11 +72,8 @@ export const handleAction = async (params: any, options: any, command: any, fnc:
     const { apiKey, port, rpaPort } = getApiKeyAndPort(options);
     updateConfig(apiKey, port, rpaPort);
 
-    const commandName = command.name();
-    const isRpaCommand = Object.prototype.hasOwnProperty.call(RPA_HANDLERS, commandName);
-    // Preserve the external Local API contract names before handing params to the core handlers.
-    const resolved = resolveStatelessCommandArgs(commandName, params);
     if (!resolved.ok) {
+        if (resolved.invalidMode) process.exitCode = 1;
         logError(resolved.error);
         return;
     }
@@ -104,6 +109,12 @@ export const handleAction = async (params: any, options: any, command: any, fnc:
         }
     } catch (error) {
         loading.stop();
+        // 云端请求失败时，跳过本地内核下载和关闭本地环境的交互。
+        if (cloud || (!isRpaCommand && error instanceof ZodError)) {
+            process.exitCode = 1;
+            logError(error instanceof Error ? error.message : String(error));
+            return;
+        }
         const msg = error instanceof Error ? error.message : JSON.stringify(error);
         logError(`\n${msg}\n`);
         await handleError(msg, commandName, params);

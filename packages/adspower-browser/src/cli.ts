@@ -10,6 +10,7 @@ import {
     buildCliCommandDescription
 } from '@adspower/local-api-core';
 import { schemas } from '@adspower/local-api-core/src/types/schemas';
+import { LOCAL_API_CONTRACTS, type ContractCommand } from '@adspower/local-api-core/src/constants/localApiContracts';
 
 import { RPA_HANDLERS } from './cliRpa';
 import { formatSchemaPropertiesForHelp, type Handler, type HandlerFn } from './cliShared';
@@ -21,26 +22,39 @@ function schemaParamsDescription(schema: { toJSONSchema(): { properties?: unknow
     let paramStr = 'view help: https://documenter.getpostman.com/view/45822952/2sB2x5JDXn\n';
     switch (type) {
         case 'open-browser':
-            paramStr += 'use cmd: "ads open-browser <profile_id>"\nor use params: "ads open-browser \'{"profile_id":"..."}\' "\n';
-            break;
         case 'close-browser':
-            paramStr += 'use cmd: "ads close-browser <profile_id>"\nor use params: "ads close-browser \'{"profile_id":"..."}\' "\n';
+        case 'get-browser-active':
+            paramStr += `use cmd: "ads ${type} <profile_id>"\nor use params: "ads ${type} '{"profile_id":"..."}' "\nCloud: ads ${type} '{"profile_id":"abc123","open_mode":"cloud"}'\n`;
+            break;
+        case 'get-opened-browser':
+            paramStr += `ads get-opened-browser  # Local by default\nads get-opened-browser '{"type":"cloud"}'\nads get-opened-browser '{"type":"all"}'\n`;
             break;
         case 'get-profile-cookies':
             paramStr += 'use cmd: "ads get-profile-cookies <profile_id>"\nor use params: "ads get-profile-cookies \'{"profile_id":"..."}\' "\n';
-            break;
-        case 'get-browser-active':
-            paramStr += 'use cmd: "ads get-browser-active <profile_id>"\nor use params: "ads get-browser-active \'{"profile_id":"..."}\' "\n';
             break;
     }
     const _str = formatSchemaPropertiesForHelp(schema.toJSONSchema().properties);
     return paramStr + _str;
 }
 
+// Keep legacy local values intact. Reject misplaced cloud fields before the request builder drops them.
+function profileArgs(
+    schema: typeof schemas.openBrowserSchema | typeof schemas.closeBrowserSchema | typeof schemas.getBrowserActiveSchema,
+    args: Record<string, any>
+) {
+    const local = args.open_mode === undefined || args.open_mode === 'local';
+    const single = ![args.profile_id, args.profile_no].some(value => String(value).includes(','));
+    const misplaced = Object.keys(args).some(key =>
+        ['type', 'session_id', 'runtime_id'].includes(key) ||
+        (key !== 'open_mode' && /^(?:open[-_\s]?)?mode$/i.test(key.trim()))
+    );
+    return local && single && !misplaced ? args : schema.parse(args);
+}
+
 export const STATELESS_HANDLERS: Record<string, Handler> = {
     ...RPA_HANDLERS,
     'open-browser': {
-        fn: browserHandlers.openBrowser as HandlerFn,
+        fn: args => browserHandlers.openBrowser(profileArgs(schemas.openBrowserSchema, args)),
         description: buildCliCommandDescription(
             'open-browser',
             'Open the browser, both environment and profile mean browser'
@@ -48,7 +62,7 @@ export const STATELESS_HANDLERS: Record<string, Handler> = {
         paramsDescription: schemaParamsDescription(schemas.openBrowserSchema, 'open-browser')
     },
     'close-browser': {
-        fn: browserHandlers.closeBrowser as HandlerFn,
+        fn: args => browserHandlers.closeBrowser(profileArgs(schemas.closeBrowserSchema, args)),
         description: buildCliCommandDescription('close-browser', 'Close the browser'),
         paramsDescription: schemaParamsDescription(schemas.closeBrowserSchema, 'close-browser')
     },
@@ -83,9 +97,9 @@ export const STATELESS_HANDLERS: Record<string, Handler> = {
         paramsDescription: schemaParamsDescription(schemas.getBrowserListSchema, 'get-browser-list')
     },
     'get-opened-browser': {
-        fn: browserHandlers.getOpenedBrowser as HandlerFn,
+        fn: args => browserHandlers.getOpenedBrowser(schemas.getOpenedBrowserSchema.parse(args)),
         description: buildCliCommandDescription('get-opened-browser', 'Get the list of opened browsers'),
-        paramsDescription: schemaParamsDescription(schemas.emptySchema, 'get-opened-browser')
+        paramsDescription: schemaParamsDescription(schemas.getOpenedBrowserSchema, 'get-opened-browser')
     },
     'move-browser': {
         fn: browserHandlers.moveBrowser as HandlerFn,
@@ -109,7 +123,7 @@ export const STATELESS_HANDLERS: Record<string, Handler> = {
         paramsDescription: schemaParamsDescription(schemas.getProfileUaSchema, 'get-profile-ua')
     },
     'close-all-profiles': {
-        fn: browserHandlers.closeAllProfiles as HandlerFn,
+        fn: args => browserHandlers.closeAllProfiles(schemas.closeAllProfilesSchema.parse(args)),
         description: buildCliCommandDescription(
             'close-all-profiles',
             'Close all opened profiles on the current device'
@@ -141,7 +155,7 @@ export const STATELESS_HANDLERS: Record<string, Handler> = {
         paramsDescription: schemaParamsDescription(schemas.shareProfileSchema, 'share-profile')
     },
     'get-browser-active': {
-        fn: browserHandlers.getBrowserActive as HandlerFn,
+        fn: args => browserHandlers.getBrowserActive(profileArgs(schemas.getBrowserActiveSchema, args)),
         description: buildCliCommandDescription('get-browser-active', 'Get active browser profile information'),
         paramsDescription: schemaParamsDescription(schemas.getBrowserActiveSchema, 'get-browser-active')
     },
@@ -291,7 +305,7 @@ export const SINGLE_PROFILE_ID_ARRAY_COMMANDS: string[] = ['get-profile-ua', 'ne
 
 type ResolveCommandArgsResult =
     | { ok: true; args: Record<string, any> }
-    | { ok: false; error: string };
+    | { ok: false; error: string; invalidMode?: boolean };
 
 export function resolveStatelessCommandArgs(commandName: string, params?: string): ResolveCommandArgsResult {
     let args: Record<string, any> = {};
@@ -305,6 +319,10 @@ export function resolveStatelessCommandArgs(commandName: string, params?: string
     if (trimmed.startsWith('{')) {
         try {
             args = JSON.parse(params);
+            const contract = LOCAL_API_CONTRACTS[commandName as ContractCommand];
+            if (args.open_mode !== undefined && contract && !contract.params.open_mode) {
+                return { ok: false, error: `${commandName} does not accept open_mode`, invalidMode: true };
+            }
             return { ok: true, args };
         } catch {
             return { ok: false, error: 'Invalid JSON for command args' };
