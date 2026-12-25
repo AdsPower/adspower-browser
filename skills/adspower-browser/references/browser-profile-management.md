@@ -28,7 +28,7 @@ For cloud launches, the profile identifier and `open_mode` are sufficient. Only 
 ads open-browser '{"profile_id":"abc123","open_mode":"cloud"}'
 ```
 
-- The client rejects a cloud launch if the same profile is open, starting, queued, or closing locally.
+- The backend checks for conflicts between local and cloud launches. If the backend rejects a launch, report the error without retrying or falling back to local mode.
 - The client checks the cloud session before starting the profile. It reuses a `running` session and returns an error for `opening` or `closing`. It starts a new session only when none matches.
 - A successful cloud open returns `profile_id` and `status: "running"`. Use `runtime_id` to identify the session and `started_at` for its start time. A reused session may also include `duration_seconds`. No additional status check is needed to confirm startup.
 - Use `connect_url` for the viewer and `ws.puppeteer` for automation. Keep both URLs intact and omit them from logs and summaries. Closing the viewer leaves the session running.
