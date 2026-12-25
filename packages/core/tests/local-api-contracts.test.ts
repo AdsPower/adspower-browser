@@ -329,20 +329,54 @@ describe('Zod schemas accept Postman-style external keys', () => {
 });
 
 describe('browser open mode', () => {
-    it.each([undefined, 'local', 'cloud', 'all'])('requests the opened browser list once for type %s', async type => {
-        const filter = type ? { type } : {};
-        const local = { user_id: 'abc123' };
-        const cloud = { user_id: 'def456', type: 'cloud', runtime_id: 'r002' };
-        const list = type === 'all' ? [{ ...local, type: 'local' }, cloud] : [type === 'cloud' ? cloud : local];
-        const get = vi.fn().mockResolvedValue({ data: { code: 0, data: { list: structuredClone(list) } } });
-        vi.spyOn(apiModule, 'getApiClient').mockReturnValue({ get } as any);
-        const output = await browserHandlers.getOpenedBrowser(schemas.getOpenedBrowserSchema.parse(filter));
-        expect(get).toHaveBeenCalledTimes(1);
-        expect(get).toHaveBeenCalledWith(`${apiModule.getLocalApiBase()}/api/v1/browser/local-active`, {
-            params: expect.any(URLSearchParams),
+    const runningCloudProfile = {
+        profile_id: 'abc123',
+        runtime_id: 'r001',
+        status: 'running',
+        started_at: 1760000000,
+        duration_seconds: 120,
+        connect_url: 'https://viewer.example/r001?token=a%2Bb%3D&tab=1',
+        ws: { puppeteer: 'wss://cdp.example/r001?token=x%2Fy%3D&v=2' },
+    };
+
+    describe('get-opened-browser', () => {
+        const local = {
+            user_id: 'def456',
+            ws: { puppeteer: 'ws://127.0.0.1:9222/devtools/browser/local', selenium: '127.0.0.1:9222' },
+            debug_port: '9222',
+            webdriver: '/path/to/geckodriver',
+            marionette_port: '24567',
+        };
+        const { profile_id, ...session } = runningCloudProfile;
+        const cloud = { ...session, user_id: profile_id, type: 'cloud' };
+
+        it.each([
+            { filter: {}, list: [local] },
+            { filter: { type: 'local' }, list: [local] },
+            { filter: { type: 'cloud' }, list: [cloud] },
+            { filter: { type: 'all' }, list: [{ ...local, type: 'local' }, cloud] },
+            { filter: { type: 'cloud' }, list: [] },
+            { filter: { type: 'all' }, list: [] },
+            { filter: { type: 'cloud' }, error: 'Access denied' },
+            { filter: { type: 'all' }, error: 'Cloud browser list failed: Access denied' },
+            { filter: { type: 'all' }, error: 'Local browser list failed: List unavailable' },
+        ])('requests $filter once and preserves the client result (%#)', async ({ filter, list, error }) => {
+            const client = apiModule.getApiClient();
+            const response = error ? { code: -1, msg: error } : { code: 0, data: { list: structuredClone(list) } };
+            const get = vi.spyOn(client, 'get').mockResolvedValue({ data: response });
+            vi.spyOn(apiModule, 'getApiClient').mockReturnValue(client);
+            const output = browserHandlers.getOpenedBrowser(schemas.getOpenedBrowserSchema.parse(filter));
+            if (error) {
+                await expect(output).rejects.toThrow(new Error(error));
+            } else {
+                expect(JSON.parse(await output)).toEqual({ list });
+            }
+            expect(get).toHaveBeenCalledTimes(1);
+            expect(get).toHaveBeenCalledWith(`${apiModule.getLocalApiBase()}/api/v1/browser/local-active`, {
+                params: expect.any(URLSearchParams),
+            });
+            expect(Object.fromEntries(get.mock.calls[0][1]?.params)).toEqual(filter);
         });
-        expect(Object.fromEntries(get.mock.calls[0][1].params)).toEqual(filter);
-        expect(JSON.parse(output)).toEqual({ list });
     });
 
     it.each([schemas.openBrowserSchema, schemas.getBrowserActiveSchema, schemas.closeBrowserSchema])(
@@ -388,16 +422,6 @@ describe('browser open mode', () => {
             }
         },
     );
-
-    const runningCloudProfile = {
-        profile_id: 'abc123',
-        runtime_id: 'r001',
-        status: 'running',
-        started_at: 1760000000,
-        duration_seconds: 120,
-        connect_url: 'https://viewer.example/r001?token=a%2Bb%3D&tab=1',
-        ws: { puppeteer: 'wss://cdp.example/r001?token=x%2Fy%3D&v=2' },
-    };
 
     const unmatchedCloudProfile = { profile_id: 'def456', status: null };
 

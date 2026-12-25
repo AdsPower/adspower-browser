@@ -119,7 +119,10 @@ Pagination & bulk operations:
 **get-opened-browser** — Get the list of opened browsers.
 
 - **type** (optional) defaults to `local` for this device. Use `cloud` for cloud sessions or `all` for both.
-- Local entries in `list` may omit `type` for local-only queries. For `all`, use `type` to distinguish local and cloud profiles. Each cloud entry includes `user_id`, `type: "cloud"`, and `runtime_id`.
+- Match profiles in `list` by `user_id` (the profile ID). Local-only results omit `type`. For `all`, select the intended `type` before matching the profile. If either source fails, the combined query returns an error.
+- Cloud entries include only `running` sessions. A missing profile does not confirm closure because `opening` and `closing` sessions are also absent.
+- Cloud entries use `user_id` in place of `profile_id` and add `type: "cloud"`. They retain the other fields from a single cloud status query, including `runtime_id`, `status`, `started_at`, and `duration_seconds` when available.
+- Use `connect_url` for the viewer and `ws.puppeteer` for CDP when available. Preserve both URLs exactly, including their encoded query parameters. Keep signed URLs out of logs, error messages, and summaries.
 
 ```bash
 ads get-opened-browser '{"type":"cloud"}'
@@ -175,7 +178,7 @@ ads get-browser-active '{"profile_id":"abc123,def456","open_mode":"cloud"}'
 - If the profile ID is known but no session matches, the entry contains only `profile_id` and `status: null`. An unresolved number in a batch returns `profile_no` with leading zeros preserved and `status: null`. A single unresolved profile number returns an error.
 - A null status alone cannot tell you whether the profile exists, you have access, or the session has stopped.
 - For a matching session, `profile_id` identifies the profile and `runtime_id` identifies this run. Cloud queries preserve the backend's `status`, such as `opening`, `running`, or `closing`.
-- Before reconnecting, query the profile individually and verify that `status` is `running`, `runtime_id` matches the original session, and `ws.puppeteer` is available.
+- Before reconnecting, call `get-opened-browser` with `type: "cloud"` or query the cloud profile individually. Verify that `status` is `running`, `runtime_id` matches the original session, and `ws.puppeteer` is available.
 - `started_at` gives the session start time. `duration_seconds` gives the elapsed time in seconds.
 - In both single and batch results, use `connect_url` for the viewer and `ws.puppeteer` for CDP automation when available. Pass each URL unchanged, including all query parameters. Keep signed URLs out of logs and summaries.
 
