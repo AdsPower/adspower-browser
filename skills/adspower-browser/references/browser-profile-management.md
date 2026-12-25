@@ -28,7 +28,10 @@ For cloud launches, the profile identifier and `open_mode` are sufficient. Only 
 ads open-browser '{"profile_id":"abc123","open_mode":"cloud"}'
 ```
 
-Cloud results include `session_id`, `connect_url` for the viewer, and `ws.puppeteer` for automation. Omit signed URLs from logs and summaries. Closing the viewer leaves the session running.
+- The client rejects a cloud launch if the same profile is open, starting, queued, or closing locally.
+- The client checks the cloud session before starting the profile. It reuses a `running` session and returns an error for `opening` or `closing`. It starts a new session only when none matches.
+- A successful cloud open returns `profile_id` and `status: "running"`. Use `runtime_id` to identify the session and `started_at` for its start time. A reused session may also include `duration_seconds`. No additional status check is needed to confirm startup.
+- Use `connect_url` for the viewer and `ws.puppeteer` for automation. Keep both URLs intact and omit them from logs and summaries. Closing the viewer leaves the session running.
 
 **close-browser** — Close the browser.
 
@@ -113,7 +116,7 @@ Pagination & bulk operations:
 **get-opened-browser** — Get the list of opened browsers.
 
 - **type** (optional) defaults to `local` for this device. Use `cloud` for cloud sessions or `all` for both.
-- Local entries in `list` may omit `type` for local-only queries. For `all`, keep entries with the same `user_id` and different `type` values separate.
+- Local entries in `list` may omit `type` for local-only queries. For `all`, use `type` to distinguish local and cloud profiles. Each cloud entry includes `user_id`, `type: "cloud"`, and `runtime_id`.
 
 ```bash
 ads get-opened-browser '{"type":"cloud"}'
@@ -166,7 +169,8 @@ ads get-browser-active '{"profile_id":"abc123,def456","open_mode":"cloud"}'
 ```
 
 - A single cloud query returns one object. A batch query returns an object with a `list` in request order. Each requested profile has an entry, even when no sessions match.
-- If a successful query finds no matching session, the entry contains only `profile_id` and `status: null`. Do not infer that the profile is missing, access was denied, or the session has stopped.
+- If the profile ID is known but no session matches, the entry contains only `profile_id` and `status: null`. An unresolved number in a batch returns `profile_no` with leading zeros preserved and `status: null`. A single unresolved profile number returns an error.
+- A null status alone cannot tell you whether the profile exists, you have access, or the session has stopped.
 - For a matching session, `profile_id` identifies the profile and `runtime_id` identifies this run. Cloud queries preserve the backend's `status`, such as `opening`, `running`, or `closing`.
 - Before reconnecting, query the profile individually and verify that `status` is `running`, `runtime_id` matches the original session, and `ws.puppeteer` is available.
 - `started_at` gives the session start time. `duration_seconds` gives the elapsed time in seconds.

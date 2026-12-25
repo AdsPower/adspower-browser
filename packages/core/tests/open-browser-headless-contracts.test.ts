@@ -86,14 +86,28 @@ describe('browserHandlers.openBrowser headless integration', () => {
         expect(JSON.parse(out)).toEqual({ ws: { puppeteer: 'ws://x' } });
     });
 
-    it('forwards cloud mode without inferring headless from the host', async () => {
-        const data = { session_id: 's001', ws: { puppeteer: 'wss://cdp.example' }, connect_url: 'https://view.example' };
-        const post = vi.fn().mockResolvedValue({ data: { code: 0, data } });
-        vi.spyOn(apiModule, 'getApiClient').mockReturnValue({ post } as any);
+    it.each([
+        { kind: 'new', session: { runtime_id: 'r001' } },
+        { kind: 'reused', session: { runtime_id: 'r002', duration_seconds: 120 } },
+    ])('preserves a $kind cloud session without inferring headless from the host', async ({ session }) => {
+        const data = {
+            profile_id: 'abc123',
+            ...session,
+            status: 'running',
+            started_at: 1760000000,
+            connect_url: `https://viewer.example/${session.runtime_id}?token=a%2Bb%3D&tab=1`,
+            ws: { puppeteer: `wss://cdp.example/${session.runtime_id}?token=x%2Fy%3D&v=2` },
+        };
+        const client = apiModule.getApiClient();
+        const get = vi.spyOn(client, 'get').mockRejectedValue(new Error('Unexpected Local API status request'));
+        const post = vi.spyOn(client, 'post').mockResolvedValue({ data: { code: 0, data: structuredClone(data) } });
+        vi.spyOn(apiModule, 'getApiClient').mockReturnValue(client);
         process.env = { ...origEnv, CI: 'true' };
 
         const output = await browserHandlers.openBrowser({ profile_id: 'abc123', open_mode: 'cloud' });
 
+        expect(get).not.toHaveBeenCalled();
+        expect(post).toHaveBeenCalledTimes(1);
         expect(post).toHaveBeenCalledWith(`${apiModule.getLocalApiBase()}/api/v2/browser-profile/start`, {
             profile_id: 'abc123', open_mode: 'cloud',
         });

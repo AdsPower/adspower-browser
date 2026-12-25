@@ -332,9 +332,9 @@ describe('browser open mode', () => {
     it.each([undefined, 'local', 'cloud', 'all'])('requests the opened browser list once for type %s', async type => {
         const filter = type ? { type } : {};
         const local = { user_id: 'abc123' };
-        const cloud = { user_id: 'abc123', type: 'cloud', session_id: 's001' };
+        const cloud = { user_id: 'def456', type: 'cloud', runtime_id: 'r002' };
         const list = type === 'all' ? [{ ...local, type: 'local' }, cloud] : [type === 'cloud' ? cloud : local];
-        const get = vi.fn().mockResolvedValue({ data: { code: 0, data: { list } } });
+        const get = vi.fn().mockResolvedValue({ data: { code: 0, data: { list: structuredClone(list) } } });
         vi.spyOn(apiModule, 'getApiClient').mockReturnValue({ get } as any);
         const output = await browserHandlers.getOpenedBrowser(schemas.getOpenedBrowserSchema.parse(filter));
         expect(get).toHaveBeenCalledTimes(1);
@@ -423,6 +423,12 @@ describe('browser open mode', () => {
         { profile_id: 'abc123,def456', data: { list: [{ profile_id: 'abc123', status: null }, unmatchedCloudProfile] } },
     ])('get-browser-active preserves the cloud result for $profile_id', async ({ profile_id, data }) => {
         await expectCloudQuery({ profile_id, open_mode: 'cloud' }, data);
+    });
+
+    it('preserves an unresolved profile number and its position in a cloud batch', async () => {
+        await expectCloudQuery({ profile_no: '00456,00123', open_mode: 'cloud' }, {
+            list: [{ profile_no: '00456', status: null }, runningCloudProfile],
+        });
     });
 
     it.each([
