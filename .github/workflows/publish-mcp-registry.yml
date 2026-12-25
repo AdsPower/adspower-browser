@@ -1,0 +1,59 @@
+name: Publish AdsPower to MCP Registry
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish the version in server.json (unchecked = validate only)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: adspower-mcp-registry
+  cancel-in-progress: false
+
+jobs:
+  registry:
+    if: github.repository == 'AdsPower/adspower-browser' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: packages/local-api-mcp
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.1
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - name: Check package and server metadata
+        run: node scripts/check-registry.mjs
+      - name: Install cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+      - name: Verify and install MCP publisher
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          archive=mcp-publisher_linux_amd64.tar.gz
+          base="https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION"
+          curl -fsSL --retry 3 -O "$base/$archive"
+          curl -fsSL --retry 3 -O "$base/$archive.sigstore.json"
+          cosign verify-blob --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/$MCP_PUBLISHER_VERSION" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" "$archive"
+          tar xzf "$archive" mcp-publisher
+      - name: Validate server.json
+        run: '"$RUNNER_TEMP/mcp-publisher" validate'
+      - name: Verify public npm version and publish via GitHub OIDC
+        if: inputs.publish
+        run: |
+          set -euo pipefail
+          node scripts/check-registry.mjs --published
+          "$RUNNER_TEMP/mcp-publisher" login github-oidc
+          "$RUNNER_TEMP/mcp-publisher" publish

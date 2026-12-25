@@ -5,7 +5,7 @@ import { registerTools } from './utils/toolRegister.js';
 
 const server = new McpServer({
     name: 'adspower-local-api',
-    version: '1.0.6',
+    version: require('../package.json').version,
     capabilities: {
         resources: {},
         tools: {},
