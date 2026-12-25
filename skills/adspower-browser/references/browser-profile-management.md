@@ -165,8 +165,12 @@ ads get-browser-active '{"profile_id":"abc123","open_mode":"cloud"}'
 ads get-browser-active '{"profile_id":"abc123,def456","open_mode":"cloud"}'
 ```
 
-- A single cloud query returns one object. `status` is `Active` while running and `Inactive` otherwise. Check `session_status` for `starting`, `running`, `stopping`, or `stopped`. The current or most recent `session_id` can be null.
-- Batch results return a `list` without `ws.puppeteer`. Check each entry. Missing or inaccessible profiles return `session_status: "not_found"`.
+- A single cloud query returns one object. A batch query returns an object with a `list` in request order. Each requested profile has an entry, even when no sessions match.
+- If a successful query finds no matching session, the entry contains only `profile_id` and `status: null`. Do not infer that the profile is missing, access was denied, or the session has stopped.
+- For a matching session, `profile_id` identifies the profile and `runtime_id` identifies this run. Cloud queries preserve the backend's `status`, such as `opening`, `running`, or `closing`.
+- Before reconnecting, query the profile individually and verify that `status` is `running`, `runtime_id` matches the original session, and `ws.puppeteer` is available.
+- `started_at` gives the session start time. `duration_seconds` gives the elapsed time in seconds.
+- In both single and batch results, use `connect_url` for the viewer and `ws.puppeteer` for CDP automation when available. Pass each URL unchanged, including all query parameters. Keep signed URLs out of logs and summaries.
 
 **get-cloud-active** — Check cross-device profile usage by user_ids. Up to 100 per request.
 

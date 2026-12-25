@@ -7,6 +7,7 @@ import { browserHandlers } from '../src/handlers/browser.js';
 import { groupHandlers } from '../src/handlers/group.js';
 import { memberHandlers } from '../src/handlers/member.js';
 import { proxyHandlers } from '../src/handlers/proxy.js';
+import type { GetBrowserActiveParams } from '../src/types/browser.js';
 import type { CreateGroupParams, GetGroupListParams, UpdateGroupParams } from '../src/types/group.js';
 import type {
     CreateMemberParams,
@@ -388,6 +389,42 @@ describe('browser open mode', () => {
         },
     );
 
+    const runningCloudProfile = {
+        profile_id: 'abc123',
+        runtime_id: 'r001',
+        status: 'running',
+        started_at: 1760000000,
+        duration_seconds: 120,
+        connect_url: 'https://viewer.example/r001?token=a%2Bb%3D&tab=1',
+        ws: { puppeteer: 'wss://cdp.example/r001?token=x%2Fy%3D&v=2' },
+    };
+
+    const unmatchedCloudProfile = { profile_id: 'def456', status: null };
+
+    async function expectCloudQuery(args: GetBrowserActiveParams, data: unknown): Promise<void> {
+        const client = apiModule.getApiClient();
+        const get = vi.spyOn(client, 'get').mockResolvedValue({
+            data: { code: 0, msg: 'success', data: structuredClone(data) },
+        });
+        vi.spyOn(apiModule, 'getApiClient').mockReturnValue(client);
+        const output = await browserHandlers.getBrowserActive(schemas.getBrowserActiveSchema.parse(args));
+        expect(get).toHaveBeenCalledTimes(1);
+        expect(get).toHaveBeenCalledWith(`${apiModule.getLocalApiBase()}/api/v2/browser-profile/active`, {
+            params: expect.any(URLSearchParams),
+        });
+        expect(Object.fromEntries(get.mock.calls[0][1]?.params)).toEqual(args);
+        expect(JSON.parse(output)).toEqual(data);
+    }
+
+    it.each([
+        { profile_id: 'abc123', data: runningCloudProfile },
+        { profile_id: 'def456', data: unmatchedCloudProfile },
+        { profile_id: 'def456,abc123', data: { list: [unmatchedCloudProfile, runningCloudProfile] } },
+        { profile_id: 'abc123,def456', data: { list: [{ profile_id: 'abc123', status: null }, unmatchedCloudProfile] } },
+    ])('get-browser-active preserves the cloud result for $profile_id', async ({ profile_id, data }) => {
+        await expectCloudQuery({ profile_id, open_mode: 'cloud' }, data);
+    });
+
     it.each([
         { profile_id: 'abc123,def456' },
         { profile_no: '00123,00456' },
@@ -395,17 +432,20 @@ describe('browser open mode', () => {
         { profile_id: '', profile_no: '00123,00456' },
     ])(
         'sends comma-separated values in one query parameter only in cloud mode: %j', async (profile) => {
-            const data = { list: [{ session_status: 'running' }, { session_status: 'not_found' }] };
-            const get = vi.fn().mockResolvedValue({ data: { code: 0, data } });
-            vi.spyOn(apiModule, 'getApiClient').mockReturnValue({ get } as any);
-            const args = { ...profile, open_mode: 'cloud' };
-            const output = await browserHandlers.getBrowserActive(schemas.getBrowserActiveSchema.parse(args));
-            expect(get).toHaveBeenCalledTimes(1);
-            expect(get).toHaveBeenCalledWith(`${apiModule.getLocalApiBase()}/api/v2/browser-profile/active`, {
-                params: expect.any(URLSearchParams),
-            });
-            expect(Object.fromEntries(get.mock.calls[0][1].params)).toEqual(args);
-            expect(JSON.parse(output)).toEqual(data);
+            const data = {
+                list: [
+                    runningCloudProfile,
+                    {
+                        ...runningCloudProfile,
+                        profile_id: 'def456',
+                        runtime_id: 'r002',
+                        connect_url: 'https://viewer.example/r002?token=c%2Bd',
+                        ws: { puppeteer: 'wss://cdp.example/r002?token=z%2Fw' },
+                    },
+                ],
+            };
+            const args = { ...profile, open_mode: 'cloud' } as const;
+            await expectCloudQuery(args, data);
             expect(schemas.getBrowserActiveSchema.safeParse(profile).success).toBe(false);
             expect(schemas.getBrowserActiveSchema.safeParse({ ...profile, open_mode: 'local' }).success).toBe(false);
             expect(schemas.openBrowserSchema.safeParse(args).success).toBe(false);
