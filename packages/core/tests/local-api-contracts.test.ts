@@ -475,16 +475,34 @@ describe('browser open mode', () => {
         expect(schemas.closeAllProfilesSchema.safeParse({ open_mode: 'cloud' }).success).toBe(false);
     });
 
-    it('closes the current cloud session by profile in one request and preserves the client result', async () => {
-        const data = { session_id: 's001', status: 'stopping', usage: { status: 'pending', duration_seconds: null } };
-        const post = vi.fn().mockResolvedValue({ data: { code: 0, data } });
-        vi.spyOn(apiModule, 'getApiClient').mockReturnValue({ post } as any);
-        const args = { profile_no: '00123', open_mode: 'cloud' } as const;
-        const output = await browserHandlers.closeBrowser(args);
+    it.each([
+        { profile: { profile_id: 'abc123' }, response: { code: 0, msg: 'success', data: {} } },
+        { profile: { profile_no: '00123' }, response: { code: 0, msg: 'success', data: { accepted: true } } },
+        {
+            profile: { profile_id: 'abc123' },
+            response: { code: 0, msg: 'success', data: { profile_id: 'abc123', runtime_id: 'r001', status: 'closing' } },
+        },
+        { profile: { profile_no: '00123' }, response: { code: -1, msg: 'Profile is not open' } },
+    ])('close-browser sends one cloud stop and preserves $response', async ({ profile, response }) => {
+        const client = apiModule.getApiClient();
+        const get = vi.spyOn(client, 'get').mockRejectedValue(new Error('Unexpected status request'));
+        const post = vi.spyOn(client, 'post').mockResolvedValue({ data: structuredClone(response) });
+        vi.spyOn(apiModule, 'getApiClient').mockReturnValue(client);
+        const args = { ...profile, open_mode: 'cloud' };
+        const output = browserHandlers.closeBrowser(schemas.closeBrowserSchema.parse(args));
+        if (response.code === 0) {
+            expect(JSON.parse(await output)).toEqual(response.data);
+        } else {
+            await expect(output).rejects.toThrow(response.msg);
+        }
+        expect(get).not.toHaveBeenCalled();
         expect(post).toHaveBeenCalledTimes(1);
         expect(post).toHaveBeenCalledWith(`${apiModule.getLocalApiBase()}/api/v2/browser-profile/stop`, args);
-        expect(JSON.parse(output)).toEqual(data);
-        expect(schemas.closeBrowserSchema.safeParse({ ...args, session_id: 's001' }).success).toBe(false);
+    });
+
+    it.each(['session_id', 'runtime_id'])('close-browser rejects a caller-supplied %s in cloud mode', field => {
+        const args = { profile_no: '00123', open_mode: 'cloud', [field]: 'r001' };
+        expect(schemas.closeBrowserSchema.safeParse(args).success).toBe(false);
     });
 });
 

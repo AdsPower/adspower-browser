@@ -14,8 +14,8 @@ export const TOOL_INTENT_BY_NAME: Record<string, ToolIntentRecord> = {
         triggersZh: '打开浏览器,启动环境,打开配置,打开配置文件,打开profile,拉起AdsPower,启动指纹浏览器,打开云浏览器',
     },
     'close-browser': {
-        intentEn: 'Stop a running AdsPower browser profile. Use open_mode="cloud" to close its current cloud session.',
-        intentZh: '关闭正在运行的浏览器环境 / profile。',
+        intentEn: 'Close an AdsPower browser profile. Use open_mode="cloud" to request closure of its current cloud session.',
+        intentZh: '关闭 AdsPower 浏览器环境。使用 open_mode="cloud" 请求关闭当前云端会话。',
         triggersEn: 'close browser, stop profile, shutdown environment, kill browser',
         triggersZh: '关闭浏览器,停止环境,关掉profile,结束浏览器,退出指纹环境,关闭云浏览器',
     },

@@ -36,7 +36,10 @@ ads open-browser '{"profile_id":"abc123","open_mode":"cloud"}'
 **close-browser** — Close the browser.
 
 - **profile_id** (optional) or **profile_no** (optional): One required. The profile to stop.
-- The client resolves the current cloud session. Omit `session_id`. A `status` of `stopped` confirms closure. For `stopping`, check `session_status` later for the same `session_id`.
+- For cloud profiles, call `close-browser` directly with `open_mode: "cloud"` and a profile identifier. The client finds the current session. Omit `runtime_id` and `session_id`.
+- For `running` or `opening`, the client uses the session's `runtime_id` to request closure. The backend decides whether to accept a stop during startup.
+- For `closing`, the client returns `profile_id`, `runtime_id`, and `status` without sending another stop request. If no session matches, report the client's error.
+- The tool returns the client's `data` unchanged on success. An empty object `{}` does not confirm that closure, data sync, or billing has finished.
 
 ```bash
 ads close-browser '{"profile_id":"abc123","open_mode":"cloud"}'

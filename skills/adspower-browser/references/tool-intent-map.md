@@ -5,7 +5,7 @@
 | Tool | Intent (EN) | Intent (ZH) | Triggers (EN) | Triggers (ZH) |
 |------|-------------|-------------|---------------|---------------|
 | `open-browser` | Start an existing AdsPower browser profile (launch the profile browser). Use open_mode="cloud" for a cloud browser. | 启动已存在的 AdsPower 浏览器环境（用户常称环境、配置文件、profile）。 | open browser, launch profile, start environment, open AdsPower, open config profile | 打开浏览器,启动环境,打开配置,打开配置文件,打开profile,拉起AdsPower,启动指纹浏览器,打开云浏览器 |
-| `close-browser` | Stop a running AdsPower browser profile. Use open_mode="cloud" to close its current cloud session. | 关闭正在运行的浏览器环境 / profile。 | close browser, stop profile, shutdown environment, kill browser | 关闭浏览器,停止环境,关掉profile,结束浏览器,退出指纹环境,关闭云浏览器 |
+| `close-browser` | Close an AdsPower browser profile. Use open_mode="cloud" to request closure of its current cloud session. | 关闭 AdsPower 浏览器环境。使用 open_mode="cloud" 请求关闭当前云端会话。 | close browser, stop profile, shutdown environment, kill browser | 关闭浏览器,停止环境,关掉profile,结束浏览器,退出指纹环境,关闭云浏览器 |
 | `create-browser` | Create a new AdsPower browser profile (account). | 新建浏览器环境 / 账号 profile。 | create profile, new browser, add account, spin up profile | 新建环境,创建profile,添加浏览器,新开指纹,创建账号 |
 | `update-browser` | Update fields of an existing browser profile. | 更新已有 profile 的配置（备注、代理、指纹等）。 | edit profile, change settings, modify browser, update fingerprint | 修改配置,更新profile,改代理,改指纹,编辑环境 |
 | `delete-browser` | Delete one or more browser profiles permanently. | 永久删除一个或多个浏览器 profile。 | remove profile, delete account, trash browser | 删除环境,移除profile,删掉浏览器账号 |
