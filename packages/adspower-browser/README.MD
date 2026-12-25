@@ -41,6 +41,10 @@ The examples below use `ads` for brevity, but `adspower-browser` and `adspower` 
 ads start -k <KEY>
 ```
 
+The CLI stores the running session's API key in macOS Keychain, Windows Credential Manager or Linux Secret Service. Start and run commands under the same OS user. Linux requires an unlocked Secret Service collection on a session bus. Startup fails if secure storage is unavailable, including on headless systems without a credential service.
+
+The PID file in `~/.adspowerCli` contains a credential reference. On upgrade, run `ads start` with a fresh key. The CLI strips the old plaintext field on the next PID file read and does not import it. Rotate any previously exposed key. Stopping the runtime removes the stored credential.
+
 If the `ADS_API_KEY` environment variable is set, you can start the CLI directly with the following command.
 
 ```bash

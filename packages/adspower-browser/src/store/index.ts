@@ -53,7 +53,6 @@ class Store {
 
     public getAllStoreValue() {
         return {
-            apiKey: this.apiKey,
             baseUrl: this.baseUrl,
             nodeEnv: this.nodeEnv,
             apiPort: this.apiPort,
