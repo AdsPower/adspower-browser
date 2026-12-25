@@ -173,10 +173,10 @@ export const browserHandlers = {
 
     async closeAllProfiles(_params: CloseAllProfilesParams) {
         const response = await getApiClient().post(`${getLocalApiBase()}${API_ENDPOINTS.CLOSE_ALL_PROFILES}`, {});
-        if (response.data.data.code === 0) {
+        if (response.data.code === 0) {
             return JSON.stringify(response.data.data, null, 2);
         }
-        throw new Error(response.data.data.msg);
+        throw new Error(response.data.msg);
     },
 
     async newFingerprint(params: NewFingerprintParams) {

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.AdsPower/adspower-browser",
+  "title": "AdsPower Browser",
+  "description": "Manage AdsPower browser profiles, proxies and RPA workflows through the local AdsPower client.",
+  "websiteUrl": "https://www.adspower.com/",
+  "repository": {
+    "url": "https://github.com/AdsPower/adspower-browser",
+    "source": "github",
+    "subfolder": "packages/local-api-mcp"
+  },
+  "version": "2.1.6",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "local-api-mcp-typescript",
+      "version": "2.1.6",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "API_KEY",
+          "description": "AdsPower Local API key for the active account.",
+          "isSecret": true,
+          "isRequired": true
+        },
+        {
+          "name": "PORT",
+          "description": "Local API port",
+          "default": "50325"
+        },
+        {
+          "name": "RPA_PORT",
+          "description": "RPA Plus port",
+          "default": "20409"
+        }
+      ]
+    }
+  ]
+}

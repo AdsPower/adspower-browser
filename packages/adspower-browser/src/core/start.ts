@@ -1,3 +1,5 @@
+import { saveRuntimeKey, readRuntimeKey } from '../runtimeCredentials';
+import { credentialVault } from '../credentialVault';
 import { randomBytes } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -39,24 +41,26 @@ const getEnv = (): Record<string, string | boolean | undefined> => {
     }
     return env;
 };
-export const startChild = (type?: string) => {
+export const startChild = async (type?: string) => {
     let timer: NodeJS.Timeout | undefined;
     let child: ChildProcess | null = null;
-    return new Promise<void>(async (resolve, reject) => {
-        initSqlite3();
-        const processInstance = readPidFile();
-        if (processInstance && processInstance.pid) {
+    initSqlite3();
+    const processInstance = readPidFile();
+    const credentialAccount = saveRuntimeKey(store.getStoreValue('apiKey'));
+    const persist = () => writePidFile({ ...store.getAllStoreValue(), credentialAccount });
+    try {
+        if (processInstance.pid) {
             const isRun = await isRunning(processInstance.pid);
-            removePidFile();
             if (isRun) {
                 process.kill(Number(processInstance.pid), 'SIGKILL');
                 await sleepTime(1000);
             }
+            removePidFile(processInstance.credentialAccount);
         }
         const env = Object.fromEntries(
             Object.entries(getEnv()).map(([key, value]) => [key, value == null ? value : String(value)])
         ) as NodeJS.ProcessEnv;
-        try {
+        return await new Promise<void>((resolve, reject) => {
             const mainJs = path.join(__dirname, '../cwd/lib', 'main.min.js');
             const forkOptions: ForkOptionsWithWindowsHide = {
                 env,
@@ -71,7 +75,7 @@ export const startChild = (type?: string) => {
             logSuccess(`[i] Adspower program is starting...`);
             store.setStoreValue('pid', child?.pid?.toString() || '');
             let isAppPortOk = false;
-            writePidFile(store.getAllStoreValue());
+            persist();
             child.on('message', async (msg) => {
                 const text = String(msg);
                 if (text.indexOf('SERVER_PORT_$$_') === 0 && !isAppPortOk) {
@@ -82,7 +86,7 @@ export const startChild = (type?: string) => {
                 if (text.indexOf('START_API_SERVER_SUCCESS_$$_') === 0) {
                     const port = text.replace('START_API_SERVER_SUCCESS_$$_', '').trim();
                     store.setStoreValue('apiPort', port);
-                    writePidFile(store.getAllStoreValue());
+                    persist();
                     if (child) {
                         child.disconnect();
                         child.unref();
@@ -132,13 +136,14 @@ export const startChild = (type?: string) => {
                     if (serverMsg[1]) {
                         logError(`ERROR - ${serverMsg[1]}`);
                     }
+                    removePidFile(credentialAccount);
                     process.exit(1);
                 }
                 if (text === 'start') {
                     clearTimeout(timer);
                     resolve();
                     store.setStoreValue('status', 'doing');
-                    writePidFile(store.getAllStoreValue());
+                    persist();
                 }
                 if (text === 'restart') {
                     child && child.kill('SIGKILL');
@@ -170,13 +175,13 @@ export const startChild = (type?: string) => {
                 logError(`[!] Node启动失败: ${err.message}`);
                 store.setStoreValue('status', 'stop');
                 store.clear();
-                removePidFile();
+                removePidFile(credentialAccount);
                 process.exit(1);
             });
             child.on('exit', async (code, signal) => {
                 await browsersKill();
                 store.clear();
-                removePidFile();
+                removePidFile(credentialAccount);
             });
             // 启动超时
             timer = setTimeout(() => {
@@ -186,28 +191,31 @@ export const startChild = (type?: string) => {
                 logError('[!] Start Timeout');
                 reject('Start Timeout');
             }, 30 * 1000);
-        } catch (error) {
-            clearTimeout(timer);
-            reject(error);
-            child = null;
-            store.clear();
-            logError(`[!] Node启动失败: ${error instanceof Error ? error.message : JSON.stringify(error)}`);
-        }
-    });
+        });
+    } catch (error) {
+        clearTimeout(timer);
+        store.clear();
+        credentialVault.remove(credentialAccount);
+        removePidFile(credentialAccount, false);
+        throw error;
+    }
 };
 
 export const stopChild = async () => {
     const processInstance = readPidFile();
     if (processInstance.pid) {
         const isRun = await isRunning(processInstance.pid);
+        if (!isRun) {
+            removePidFile(processInstance.credentialAccount);
+            logInfo('[i] No running adspower program');
+            return;
+        }
         try {
             process.kill(Number(processInstance.pid), 'SIGKILL');
-            removePidFile();
         } catch (error) {
             try {
                 await sleepTime(2000);
                 process.kill(Number(processInstance.pid), 'SIGKILL');
-                removePidFile();
             } catch (error) {
                 logError(`[!] Stop child fail: ${error instanceof Error ? error.message : JSON.stringify(error)}`);
                 process.exitCode = 1;
@@ -217,6 +225,7 @@ export const stopChild = async () => {
                 return;
             }
         }
+        removePidFile(processInstance.credentialAccount);
         logSuccess('[i] Adspower program is stopped');
     } else {
         removePidFile();
@@ -227,10 +236,11 @@ export const stopChild = async () => {
 export const restartChild = async () => {
     const processInstance = readPidFile();
     if (processInstance.pid) {
-        const apiKey = processInstance.apiKey;
+        const apiKey = readRuntimeKey(processInstance.credentialAccount);
         const baseUrl = processInstance.baseUrl;
         const nodeEnv = processInstance.nodeEnv;
         await stopChild();
+        if (process.exitCode) return;
         await sleepTime(1000);
         store.setStoreValue('apiKey', apiKey);
         store.setStoreValue('baseUrl', baseUrl);

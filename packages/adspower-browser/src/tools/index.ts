@@ -1,3 +1,5 @@
+import { credentialVault } from '../credentialVault';
+import { readRuntimeKey } from '../runtimeCredentials';
 import * as readline from 'node:readline/promises';
 import { getPidFileDir } from "./paths";
 import * as path from "node:path";
@@ -72,19 +74,29 @@ const pidFileName = () => {
 
 export const writePidFile = (config: any) => {
     const filePath = path.join(getPidFileDir(), pidFileName());
-    outputJsonSync(filePath, config || {}, { mode: 0o600 });
+    const { apiKey: _discard, ...metadata } = config;
+    outputJsonSync(filePath, metadata, { mode: 0o600 });
     if (process.platform !== 'win32') fs.chmodSync(filePath, 0o600);
 };
 
 export const readPidFile = () => {
     const filePath = path.join(getPidFileDir(false), pidFileName());
     if (fs.existsSync(filePath)) {
-        return readJsonSync(filePath);
+        const metadata = readJsonSync(filePath);
+        // Strip legacy plaintext without ever using it as a credential.
+        if (Object.hasOwn(metadata, 'apiKey')) {
+            delete metadata.apiKey;
+            writePidFile(metadata);
+        }
+        return metadata;
     }
     return {};
 };
 
-export const removePidFile = () => {
+export const removePidFile = (expectedAccount?: string, deleteCredential = true) => {
+    const { credentialAccount } = readPidFile();
+    if (expectedAccount && expectedAccount !== credentialAccount) return;
+    if (deleteCredential && credentialAccount) credentialVault.remove(credentialAccount);
     const filePath = path.join(getPidFileDir(), pidFileName());
     if (fs.existsSync(filePath)) {
         removeSync(filePath);
@@ -130,8 +142,8 @@ export const getApiKeyAndPort = (options: any) => {
     };
     const processInstance = readPidFile();
     if (!apiKey) {
-        if (processInstance.apiKey) {
-            result.apiKey = processInstance.apiKey;
+        if (processInstance.pid) {
+            result.apiKey = readRuntimeKey(processInstance.credentialAccount);
         } else if (process.env.ADS_API_KEY) {
             result.apiKey = process.env.ADS_API_KEY;
         }
