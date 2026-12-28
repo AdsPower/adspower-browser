@@ -1,0 +1,32 @@
+{
+  "name": "adspower-browser",
+  "version": "1.0.0",
+  "description": "Manage AdsPower browser profiles, proxies and RPA workflows through the local AdsPower client.",
+  "mcpServers": {
+    "adspower-local-api": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "local-api-mcp-typescript@latest"
+      ]
+    }
+  },
+  "settings": [
+    {
+      "name": "AdsPower Local API key",
+      "description": "Enter the Local API key from the AdsPower desktop client.",
+      "envVar": "API_KEY",
+      "sensitive": true
+    },
+    {
+      "name": "Local API port",
+      "description": "Enter the AdsPower Local API port, normally 50325.",
+      "envVar": "PORT"
+    },
+    {
+      "name": "RPA Plus port",
+      "description": "Enter the RPA Plus port, normally 20409.",
+      "envVar": "RPA_PORT"
+    }
+  ]
+}

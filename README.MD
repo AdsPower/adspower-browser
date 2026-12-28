@@ -46,6 +46,15 @@ Linux：adspower_global --headless=true --api-key=your_api_key --api-port=50325
 
 ### AdsPower MCP
 
+[View AdsPower Browser on Glama](https://glama.ai/mcp/servers/AdsPower/adspower-browser)
+
+#### GitHub Copilot CLI and Gemini CLI
+
+Both integrations launch the local MCP server with Node.js and npx. Enable Local API in AdsPower first. Start RPA Plus for automation. Use one registration per client to avoid duplicate tools.
+
+- [Copilot CLI plugin and local key setup](plugins/copilot/README.md)
+- Gemini CLI: from a trusted checkout, run `gemini extensions install .` at the repository root. Review the extension and enter the Local API key in the sensitive settings prompt. Enter your Local API and RPA Plus ports (normally 50325 and 20409). Restart Gemini CLI and run `/mcp list`. Use a read-only connection check before running any workflows.
+
 #### Codex plugin marketplace
 
 Once the marketplace is available on the default branch, run
