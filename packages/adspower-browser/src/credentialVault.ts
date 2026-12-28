@@ -3,19 +3,20 @@ import path from 'node:path';
 
 export class CredentialStoreError extends Error {
     constructor(code: string) {
-        super(`System credential store unavailable (${code}). Use the same OS account and an accessible credential store, then retry ads start. No plaintext fallback is permitted.`);
+        super(`System credential store unavailable (${code}). Use the same OS account and an accessible credential store, then retry the command. No plaintext fallback is permitted.`);
         this.name = 'CredentialStoreError';
     }
 }
 export type CredentialOperation = 'write' | 'read' | 'delete';
-function invoke(operation: CredentialOperation, account: string, secret?: string): string | undefined {
+type Scope = 'runtime' | 'workbuddy';
+function invoke(scope: Scope, operation: CredentialOperation, account: string, secret?: string): string | undefined {
     if (!['darwin', 'win32', 'linux'].includes(process.platform)) throw new CredentialStoreError('UNSUPPORTED_PLATFORM');
     if (!/^[a-f0-9]{64}$/.test(account)) throw new CredentialStoreError('INVALID_ACCOUNT');
     let output: Buffer;
     try {
         // Secrets travel through private pipes, never argv, shell commands or temporary files.
         output = execFileSync(process.execPath, [path.join(__dirname, 'credentialWorker.js')], {
-            input: JSON.stringify({ operation, account, secret }), windowsHide: true,
+            input: JSON.stringify({ scope, operation, account, secret }), windowsHide: true,
             timeout: 5000, killSignal: 'SIGKILL', maxBuffer: 32768,
             stdio: ['pipe', 'pipe', 'pipe'],
         });
@@ -37,8 +38,10 @@ function invoke(operation: CredentialOperation, account: string, secret?: string
         throw new CredentialStoreError('INVALID_HELPER_RESPONSE');
     } finally { output.fill(0); }
 }
-export const credentialVault = {
-    write: (account: string, secret: string): void => { invoke('write', account, secret); },
-    read: (account: string): string => invoke('read', account)!,
-    remove: (account: string): void => { invoke('delete', account); },
-};
+const createVault = (scope: Scope) => ({
+    write: (account: string, secret: string): void => { invoke(scope, 'write', account, secret); },
+    read: (account: string): string => invoke(scope, 'read', account)!,
+    remove: (account: string): void => { invoke(scope, 'delete', account); },
+});
+export const credentialVault = createVault('runtime');
+export const workBuddyVault = createVault('workbuddy');

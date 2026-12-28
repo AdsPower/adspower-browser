@@ -1,13 +1,16 @@
 import koffi from 'koffi';
 
-const SERVICE = 'com.adspower.cli.runtime.v1';
-export interface NativeCredentialRequest { operation: 'read' | 'write' | 'delete'; account: string; secret?: string }
+export function credentialService(request: NativeCredentialRequest): string {
+    return request.scope === 'workbuddy' ? 'com.adspower.cli.client.v1' : 'com.adspower.cli.runtime.v1';
+}
+export interface NativeCredentialRequest { scope?: 'runtime' | 'workbuddy'; operation: 'read' | 'write' | 'delete'; account: string; secret?: string }
 export class NativeCredentialError extends Error {}
 const fail = (platform: string, code: number): never => { throw new NativeCredentialError(`${platform}_${code}`); };
 
 function macCredentials(request: NativeCredentialRequest): string | undefined {
     // File-based login Keychain APIs support unsigned CLI hosts. Explicitly disable
     // their UI for ALL operations; a locked/untrusted item fails instead of prompting.
+    const SERVICE = credentialService(request);
     const security = koffi.load('/System/Library/Frameworks/Security.framework/Security');
     const core = koffi.load('/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation');
     const getInteraction = security.func('int32_t SecKeychainGetUserInteractionAllowed(_Out_ uint8_t *allowed)');
@@ -68,7 +71,7 @@ function windowsCredentials(request: NativeCredentialRequest): string | undefine
     const remove = advapi.func('int __stdcall CredDeleteW(const char16_t *target, uint32_t type, uint32_t flags)');
     const free = advapi.func('void __stdcall CredFree(void *buffer)');
     const lastError = kernel.func('uint32_t __stdcall GetLastError()');
-    const target = `${SERVICE}/${request.account}`;
+    const target = `${credentialService(request)}/${request.account}`;
     // Generic credentials: no CredUI or interactive authentication APIs are used.
     if (request.operation === 'delete') {
         if (!remove(target, 1, 0)) { const code = lastError(); if (code !== 1168) fail('WINDOWS', code); }

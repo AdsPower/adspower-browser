@@ -1,11 +1,10 @@
 import { createCipheriv, createDecipheriv, getDiffieHellman, hkdfSync, randomBytes } from 'node:crypto';
 import { Message, sessionBus, Variant, type MessageBus } from 'dbus-next';
-import { NativeCredentialError, type NativeCredentialRequest } from './nativeCredentials';
+import { credentialService, NativeCredentialError, type NativeCredentialRequest } from './nativeCredentials';
 
 const SERVICE = 'org.freedesktop.secrets';
 const ROOT = '/org/freedesktop/secrets';
 const PREFIX = 'org.freedesktop.Secret';
-const NAMESPACE = 'com.adspower.cli.runtime.v1';
 const ALGORITHM = 'dh-ietf1024-sha256-aes128-cbc-pkcs7';
 const fail = (code: string): never => { throw new NativeCredentialError(`LINUX_${code}`); };
 
@@ -58,7 +57,7 @@ export async function linuxCredentials(request: NativeCredentialRequest): Promis
         bus.on('error', () => rejectConnection(new NativeCredentialError('LINUX_SESSION_BUS_UNAVAILABLE')));
         // Pin all subsequent calls to this owner, avoiding a mid-operation service switch.
         [destination] = await call('/org/freedesktop/DBus', 'org.freedesktop.DBus', 'GetNameOwner', 's', [SERVICE], 'org.freedesktop.DBus');
-        const attributes = { service: NAMESPACE, account: request.account };
+        const attributes = { service: credentialService(request), account: request.account };
         const [items, locked] = await call(ROOT, `${PREFIX}.Service`, 'SearchItems', 'a{ss}', [attributes]);
         if (locked.length) fail('LOCKED');
         if (items.length > 1) fail('AMBIGUOUS_CREDENTIAL');
