@@ -6,7 +6,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "local-api-mcp-typescript@latest"
+        "local-api-mcp-typescript@2.1.6"
       ]
     }
   }
