@@ -1,0 +1,4 @@
+profile_id,name,group_id,proxyid,scope
+001,Shop A,G1,P1,all
+002,Shop B,G1,P2,all
+003,Shop C,G2,P3,all

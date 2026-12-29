@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "adspower-browser",
-  "version": "1.0.0",
-  "description": "Manage AdsPower browser profiles, proxies and RPA workflows through the local AdsPower client.",
+  "version": "1.1.0",
+  "description": "Audit browser profile exports, compare proxy assignments and triage RPA failures offline. Optionally connect to AdsPower for live data.",
   "author": {
     "name": "AdsPower"
   },
@@ -12,7 +12,8 @@
   "keywords": [
     "adspower",
     "browser",
-    "automation",
+    "csv",
+    "audit",
     "rpa",
     "mcp"
   ]
