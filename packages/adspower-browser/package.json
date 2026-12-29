@@ -1,6 +1,6 @@
 {
   "name": "adspower-browser",
-  "version": "2.1.8-beta.2",
+  "version": "2.1.8",
   "main": "cli/index.js",
   "type": "commonjs",
   "bin": {
